@@ -2,7 +2,7 @@
 
 الهدف: فريق الحسابات والتشغيل يمشوا دورة كاملة على الـ pilot الفاضي، **ويقروا التقارير بعد كل حركة**: شراء مواد بسيريال ← استلام بالـ Delivery Note ← Bill من الاستلام ← دفع للمورد ← عرض سعر و PI ودفعة العميل ← Job Order وتجميع المولد ← فاتورة ضريبية وتسليم.
 
-الـ pilot اتفضّى من كل الحركات يوم 2026-11-25 (`scripts/reset_movements.py`)، فكل الأرقام بتبدأ من 1 وكل الأرصدة صفر. المراحل بالتفصيل: [Phase 1](phase1-inventory-accounting.md)، [Phase 2](phase2-receipts-bills.md)، [Phase 3](phase3-numbering-vat.md)، [Phase 4](phase4-ledgers-roles.md).
+الـ pilot اتفضّى من كل الحركات يوم 2026-11-30 (`scripts/reset_movements.py`)، فكل الأرقام بتبدأ من 1 وكل الأرصدة صفر. المراحل بالتفصيل: [Phase 1](phase1-inventory-accounting.md)، [Phase 2](phase2-receipts-bills.md)، [Phase 3](phase3-numbering-vat.md)، [Phase 4](phase4-ledgers-roles.md).
 
 ## قبل ما تبدأ
 - كل خطوة بالمستخدم بتاع الـ role بتاعها: **Salesperson**، **Accountant**، **Operation Manager**، **Purchasing & Storekeeper** (واحد بيشتري وبيستلم).
@@ -119,9 +119,9 @@ Job Order ← **Finish** ← بيفتح شاشة المولد على طول ← 
 | 4U-INV-2026-0002 | 216001 Advances **60,000** + 110002 VAT OUT **3,000** (خصم المقدم) | 410002 Sales Generators **60,000** + 110002 VAT OUT **3,000** |
 | WH/OUT/00001 | 421001 Cost Of Sales **47,040** (عليه Analytic الـ Job Order) | 134001 Stock - Finished Goods **47,040** |
 
-- ✅ الفاتورة **Paid** (المقدم اتخصم فيها)، و 216001 **صفر**، و Customer Ledger: عميل تجربة **0.00**، والـ VAT بتاع الأوردر 3,000 اتسجل مرة واحدة (مع المقدم).
+- ✅ الفاتورة المطلوب عليها **0.00** (المقدم اتخصم فيها)، و 216001 **صفر**، و Customer Ledger: عميل تجربة **0.00**، والـ VAT بتاع الأوردر 3,000 اتسجل مرة واحدة (مع المقدم).
 - ✅ الفاتورة فيها الإيراد والضريبة بس، مفيش سطور تكلفة.
-- ✅ على الفاتورة زرار **Delivery Notes** ← WH/OUT/00001، وعلى إذن التسليم **Tax Invoice: 4U-INV-2026-0001** وجدول **Generator Serial Numbers**.
+- ✅ على الفاتورة زرار **Delivery Notes** ← WH/OUT/00001، وعلى إذن التسليم **Tax Invoice: 4U-INV-2026-0002** وجدول **Generator Serial Numbers**.
 
 ## الأرصدة بعد كل خطوة
 Audit Reports ← **Trial Balance** (أو General Ledger) بعد كل خطوة. Dr = مدين، Cr = دائن، والفاضي = صفر.
@@ -151,7 +151,7 @@ Inventory ← Reporting ← **Stock Value** ← التاريخ النهارده 
 ## في الآخر
 - ✅ **Trial Balance**: إجمالي المدين = إجمالي الدائن.
 - ✅ **Profit and Loss** (Generic Statements): إيراد 60,000 − تكلفة 47,040 + Overhead Applied 7,840 = **20,800** ربح. (الـ Overhead Applied بيقفل قصاد مصاريف المصنع الحقيقية لما تتسجل.)
-- ✅ **Balance Sheet**: خامات 29,400 + VAT IN 3,430 + Outstanding Receipts 63,000 − Outstanding Payments 72,030 = **23,800** = VAT OUT 3,000 + ربح السنة 20,800.
+- ✅ **Balance Sheet**: خامات 29,400 + VAT IN 3,430 − البنك 9,030 (اتدفع للمورد 72,030 ودخل من العميل 63,000) = **23,800** = VAT OUT 3,000 + ربح السنة 20,800.
 - ✅ **Job Order ← Profitability**: 60,000 − 47,040 = **12,960** (المولد بتكلفة سيريالاته + 20%).
 - ✅ **Tax Report**: مبيعات 3,000 VAT OUT، ومشتريات 3,430 VAT IN، كل واحدة في سطر.
 - ✅ في أي تقرير (General Ledger، Partner Ledger، Bank Book) اضغط على السطر ← بيفتح القيد نفسه.
