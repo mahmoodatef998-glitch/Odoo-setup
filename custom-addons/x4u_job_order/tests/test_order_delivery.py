@@ -81,7 +81,7 @@ class TestOrderDelivery(X4uJobOrderCommon):
         wizard.action_confirm()
         delivered = order.picking_ids.filtered(lambda p: p.picking_type_code == "outgoing" and p.state == "done")
         self.assertEqual(delivered.move_line_ids.lot_id, shipped, "the Delivery Note has that generator, by its serial")
-        self.assertEqual(order.order_line.qty_delivered, 1.0)
+        self.assertEqual(order.order_line.filtered(lambda l: not l.is_downpayment).qty_delivered, 1.0)
         self.assertEqual((job.delivered_count, job.progress), (1, "Finished 2 / 2 · Delivered 1 / 2"))
         # The other one, from Inventory: refused too.
         backorder = order.picking_ids.filtered(lambda p: p.picking_type_code == "outgoing" and p.state not in ("done", "cancel"))
@@ -104,11 +104,14 @@ class TestOrderDelivery(X4uJobOrderCommon):
         self._finish(last)
         action = order.action_x4u_create_tax_invoice()
         invoice = self.env["account.move"].browse(action["res_id"])
-        self.assertEqual(invoice.amount_total, 21000.0, "every generator on the tax invoice")
+        generators = invoice.invoice_line_ids.filtered(lambda l: not l.sale_line_ids.is_downpayment)
+        self.assertEqual(sum(generators.mapped("price_total")), 21000.0, "every generator on the tax invoice")
         # The user, 2026-11-26 (fewer steps): created and confirmed in one click.
         self.assertEqual(invoice.state, "posted")
         self.env.invalidate_all()
-        self.assertEqual(order.order_line.qty_delivered, 2.0, "the last generator left with the tax invoice")
+        self.assertEqual(
+            order.order_line.filtered(lambda l: not l.is_downpayment).qty_delivered, 2.0, "the last generator left with the tax invoice"
+        )
         self.assertEqual(last.x4u_job_state, "delivered")
         self.assertEqual(job.state, "delivered")
         self.assertEqual(invoice.amount_residual, 10500.0, "the payment applied")

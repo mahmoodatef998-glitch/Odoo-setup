@@ -41,7 +41,10 @@ class SaleOrder(models.Model):
     def _x4u_common_lines(self):
         """The other priced lines: added to every option."""
         self.ensure_one()
-        return self.order_line.filtered(lambda line: not line.display_type and not line.x4u_is_generator)
+        # The advances' down payment lines are not priced lines of the quotation (2026-11-30).
+        return self.order_line.filtered(
+            lambda line: not line.display_type and not line.x4u_is_generator and not line.is_downpayment
+        )
 
     def _x4u_validity_days(self):
         self.ensure_one()

@@ -68,10 +68,10 @@ Receive Products من الـ PO (أو Inventory ← Receipts ← **WH/IN/00001**
 
 | القيد | مدين | دائن |
 |---|---|---|
-| PBNK1/2026/00001 | 211001 Suppliers **72,030** | 131211 Outstanding Payments **72,030** |
+| PBNK1/2026/00001 | 211001 Suppliers **72,030** | 131204 Bank **72,030** |
 
 - ✅ الـ Bill بقى **Paid**، و Vendor Ledger: مورد تجربة **0.00**.
-- 131211 بيفضل لحد ما الحركة تتطابق مع كشف البنك (Bank Reconciliation)، وساعتها بتتنقل لـ 131204 Bank.
+- ✅ الدفعة على البنك على طول (مفيش Outstanding Payments، x4u_account 1.16).
 
 ## الخطوة 5: عرض السعر والـ PI (Salesperson)
 Sales ← New: **عميل تجربة**، المولد Cummins 100 kVA (دينامو 4U)، ✅ Supply: **Assembly** لوحده.
@@ -88,9 +88,12 @@ Sales ← New: **عميل تجربة**، المولد Cummins 100 kVA (دينا�
 
 | القيد | مدين | دائن |
 |---|---|---|
-| دفعة العميل | 131210 Outstanding Receipts **63,000** | 133001 Customers **63,000** |
+| دفعة العميل | 131204 Bank **63,000** | 133001 Customers **63,000** |
+| فاتورة المقدم **4U-INV-2026-0001** (Advance payment for S001 (PI001)) | 133001 Customers **63,000** | 216001 Advances from Customers **60,000** + 110002 VAT OUT **3,000** |
 
-- ✅ Partner Reports ← **Customer Ledger**: عميل تجربة **63,000.00 Cr** (دفعة مقدمة لسه ما اتفوترتش).
+- ✅ فاتورة ضريبية للمقدم طلعت لوحدها بتاريخ الدفعة (الـ VAT مستحقة لما الفلوس تدخل، x4u_account 1.19)، وهي **Paid**.
+- ✅ Customer Ledger: عميل تجربة **0.00**، و 216001: **60,000 Cr** (المقدم من غير الضريبة).
+- ✅ Audit Reports ← Tax Report: ضريبة المبيعات **3,000** في شهر الدفعة.
 
 ## الخطوة 7: صرف الخامات (Operation Manager / Storekeeper)
 Job Order MO001 ← **Deliver Materials**: ✅ السيريالات متختارة لوحدها، الأقدم في المخزن (الماتور `ENG-T-0001`). **للتجربة غيّر الماتور لـ `ENG-T-0002`** (اللي بـ 23,000) علشان القيود تطلع زي الجدول ← Confirm.
@@ -109,14 +112,14 @@ Job Order ← **Finish** ← بيفتح شاشة المولد على طول ← 
 - ✅ مفيش ولا سطر على 421001 Cost Of Sales لسه.
 
 ## الخطوة 9: الفاتورة الضريبية والتسليم (Accountant)
-أوردر البيع ← **Create Tax Invoice** ← OK (بضغطة واحدة بتتعمل وتتأكد) ← ✅ الرقم **`4U-INV-2026-0001`**، وتحت اسم العميل **TRN: 100987654300003**، والـ Confirm سلّم المولد (**WH/OUT/00001**).
+أوردر البيع ← **Create Tax Invoice** ← OK (بضغطة واحدة بتتعمل وتتأكد) ← ✅ الرقم **`4U-INV-2026-0002`**، فيها المولد 63,000 وتحته خصم المقدم -63,000، والإجمالي **0.00**، وتحت اسم العميل **TRN: 100987654300003**، والـ Confirm سلّم المولد (**WH/OUT/00001**).
 
 | القيد | مدين | دائن |
 |---|---|---|
-| 4U-INV-2026-0001 | 133001 Customers **63,000** | 410002 Sales Generators **60,000** + 110002 VAT OUT **3,000** |
+| 4U-INV-2026-0002 | 216001 Advances **60,000** + 110002 VAT OUT **3,000** (خصم المقدم) | 410002 Sales Generators **60,000** + 110002 VAT OUT **3,000** |
 | WH/OUT/00001 | 421001 Cost Of Sales **47,040** (عليه Analytic الـ Job Order) | 134001 Stock - Finished Goods **47,040** |
 
-- ✅ الفاتورة **Paid** (الدفعة اتطبقت عليها لوحدها)، و Customer Ledger: عميل تجربة **0.00**.
+- ✅ الفاتورة **Paid** (المقدم اتخصم فيها)، و 216001 **صفر**، و Customer Ledger: عميل تجربة **0.00**، والـ VAT بتاع الأوردر 3,000 اتسجل مرة واحدة (مع المقدم).
 - ✅ الفاتورة فيها الإيراد والضريبة بس، مفيش سطور تكلفة.
 - ✅ على الفاتورة زرار **Delivery Notes** ← WH/OUT/00001، وعلى إذن التسليم **Tax Invoice: 4U-INV-2026-0001** وجدول **Generator Serial Numbers**.
 
@@ -131,13 +134,13 @@ Audit Reports ← **Trial Balance** (أو General Ledger) بعد كل خطوة. 
 | 212006 GRNI | 68,600 Cr | | | | | |
 | 110003 VAT IN | | 3,430 Dr | 3,430 Dr | 3,430 Dr | 3,430 Dr | 3,430 Dr |
 | 211001 Suppliers | | 72,030 Cr | | | | |
-| 131211 Outstanding Payments | | | 72,030 Cr | 72,030 Cr | 72,030 Cr | 72,030 Cr |
-| 131210 Outstanding Receipts | | | | 63,000 Dr | 63,000 Dr | 63,000 Dr |
-| 133001 Customers | | | | 63,000 Cr | 63,000 Cr | |
+| 131204 Bank | | | 72,030 Cr | 9,030 Cr | 9,030 Cr | 9,030 Cr |
+| 133001 Customers | | | | | | |
+| 216001 Advances from Customers | | | | 60,000 Cr | 60,000 Cr | |
 | 530082 Overhead Applied | | | | | 7,840 Cr | 7,840 Cr |
 | 421001 Cost Of Sales | | | | | | 47,040 Dr |
 | 410002 Sales Generators | | | | | | 60,000 Cr |
-| 110002 VAT OUT | | | | | | 3,000 Cr |
+| 110002 VAT OUT | | | | 3,000 Cr | 3,000 Cr | 3,000 Cr |
 
 ## قيمة المخزن
 Inventory ← Reporting ← **Stock Value** ← التاريخ النهارده ← View:

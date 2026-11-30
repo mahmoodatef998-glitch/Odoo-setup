@@ -1,3 +1,5 @@
+from unittest.mock import patch
+
 from odoo import Command, fields
 from odoo.tests import TransactionCase, new_test_user, tagged
 from odoo.tools.safe_eval import safe_eval
@@ -65,6 +67,12 @@ class TestX4uCustomerAdvances(TransactionCase):
         cls.advances = _account(cls.env, cls.company, CODE["customer_advances"])
         cls.receivable = cls.customer.property_account_receivable_id
         cls.outstanding = _account(cls.env, cls.company, CODE["outstanding_receipts"])
+        # The VAT of the test tax on 110002 VAT OUT, like the company's own 5%.
+        Account = cls.env["account.account"]
+        cls.vat_out = Account.search([*Account._check_company_domain(cls.company), ("code", "=", "110002")], limit=1)
+        (cls.tax.invoice_repartition_line_ids | cls.tax.refund_repartition_line_ids).filtered(
+            lambda line: line.repartition_type == "tax"
+        ).account_id = cls.vat_out
 
     def test_accounts(self):
         self.assertEqual(self.advances.x4u_partner_advance, "customer")
@@ -88,54 +96,115 @@ class TestX4uCustomerAdvances(TransactionCase):
         new = Journal.create({"name": "X4U Test Bank 2", "code": "XTB2", "type": "bank"})
         self.assertEqual(new.inbound_payment_method_line_ids.payment_account_id, new.default_account_id)
 
+    def _vat(self):
+        return -_balance(self.env, self.vat_out, self.customer)
+
     def test_advance_until_the_tax_invoice(self):
+        """2026-11-30: the 30% advance (15,750) gets its own tax invoice at once - 15,000 on 216001 and
+        750 VAT due on the money received; the tax invoice of the goods deducts it with its VAT."""
         order = self._sell()
         payment = order.x4u_advance_payment_ids
-        self.assertEqual(payment.destination_account_id, self.advances)
+        self.assertEqual(payment.destination_account_id, self.receivable, "the advance tax invoice is on it")
         self.assertEqual(payment.state, "paid", "straight to the bank")
         liquidity = payment._seek_for_lines()[0]
         self.assertEqual(liquidity.account_id, payment.journal_id.default_account_id)
-        self.assertEqual(_balance(self.env, self.advances, self.customer), -15750.0, "30% received, no VAT on it")
+        advance = payment.x4u_advance_invoice_id
+        self.assertEqual(advance.state, "posted")
+        self.assertEqual(advance.invoice_date, payment.date, "dated the day the money came in")
+        self.assertEqual((advance.amount_untaxed, advance.amount_tax, advance.amount_total), (15000.0, 750.0, 15750.0))
+        self.assertEqual(advance.payment_state, "paid", "paid by the advance")
+        self.assertEqual(advance.invoice_line_ids.account_id, self.advances)
+        self.assertFalse(advance.invoice_line_ids.analytic_distribution, "an advance is not a sale of the job")
+        self.assertIn(order.name, advance.invoice_line_ids.name)
+        self.assertEqual(_balance(self.env, self.advances, self.customer), -15000.0)
         self.assertEqual(_balance(self.env, self.receivable, self.customer), 0.0)
+        self.assertEqual(self._vat(), 750.0)
         self.assertEqual(order.x4u_amount_advance, 15750.0)
 
         invoice = self._tax_invoice(order)
+        self.assertEqual(invoice.amount_total, 36750.0, "52,500 less the advance and its VAT")
         self.assertEqual(invoice.amount_residual, 36750.0)
-        self.assertEqual(invoice.payment_state, "partial")
         self.assertEqual(_balance(self.env, self.advances, self.customer), 0.0, "the invoice took the advance")
-        transfer = payment.x4u_advance_transfer_ids
-        self.assertEqual(transfer.state, "posted")
-        self.assertEqual(transfer.line_ids.filtered(lambda l: l.account_id == self.advances).debit, 15750.0)
-        self.assertIn(order.x4u_proforma_id.name, invoice.message_ids[0].body)
+        self.assertEqual(self._vat(), 2500.0, "the VAT of the order, once: 750 + 1,750")
+        self.assertFalse(payment.x4u_advance_transfer_ids, "no transfer: the payment is on the customer")
 
-        # Paid after the tax invoice: applied at once.
-        self._pay(order)
+        # Paid after the tax invoice: applied at once, no advance tax invoice.
+        second = self._pay(order)
+        self.assertFalse(second.x4u_advance_invoice_id)
         self.assertEqual(invoice.amount_residual, 21000.0)
-        self.assertEqual(_balance(self.env, self.advances, self.customer), 0.0)
         self.assertEqual(order.x4u_amount_remaining, 21000.0)
+        self.assertEqual(self._vat(), 2500.0)
 
-    def test_reset_payment_opens_the_invoice(self):
+    def test_reset_payment_before_the_tax_invoice(self):
+        """The money did not come in: its advance tax invoice is cancelled with a credit note."""
         order = self._sell()
         payment = order.x4u_advance_payment_ids
-        invoice = self._tax_invoice(order)
-        self.assertEqual(invoice.amount_residual, 36750.0)
+        advance = payment.x4u_advance_invoice_id
         payment.action_draft()
         self.env.invalidate_all()
-        self.assertEqual(invoice.amount_residual, 52500.0, "the payment is no longer on the invoice")
-        self.assertEqual(payment.x4u_advance_transfer_ids.reversal_move_ids.state, "posted")
+        self.assertEqual(advance.payment_state, "reversed")
+        self.assertEqual(advance.reversal_move_ids.state, "posted")
+        self.assertFalse(payment.x4u_advance_invoice_id)
         self.assertEqual(_balance(self.env, self.advances, self.customer), 0.0)
-        self.assertEqual(_balance(self.env, self.receivable, self.customer), 52500.0)
-        # Confirmed again: the invoice takes it again.
+        self.assertEqual(_balance(self.env, self.receivable, self.customer), 0.0)
+        self.assertEqual(self._vat(), 0.0)
+        # Confirmed again: a new advance tax invoice.
         payment.action_post()
         self.env.invalidate_all()
+        self.assertTrue(payment.x4u_advance_invoice_id)
+        self.assertNotEqual(payment.x4u_advance_invoice_id, advance)
+        self.assertEqual(self._vat(), 750.0)
+
+    def test_reset_payment_after_the_tax_invoice(self):
+        """Once the tax invoice of the goods deducted it, the advance tax invoice stays (unpaid)."""
+        order = self._sell()
+        payment = order.x4u_advance_payment_ids
+        advance = payment.x4u_advance_invoice_id
+        invoice = self._tax_invoice(order)
+        payment.action_draft()
+        self.env.invalidate_all()
+        self.assertEqual(advance.state, "posted")
+        self.assertEqual(advance.amount_residual, 15750.0, "the customer owes the advance again")
+        self.assertEqual(invoice.amount_residual, 36750.0)
+        self.assertEqual(_balance(self.env, self.receivable, self.customer), 52500.0)
+        # Confirmed again: it pays its advance tax invoice again.
+        payment.action_post()
+        self.env.invalidate_all()
+        self.assertEqual(advance.payment_state, "paid")
         self.assertEqual(invoice.amount_residual, 36750.0)
 
+    def test_old_advance_gets_its_tax_invoice(self):
+        """An advance received before (on 216001, no VAT) gets its tax invoice on the upgrade
+        (migration 18.0.1.19.0), through a transfer entry."""
+        order = self._send()
+        order.with_user(self.accountant).action_x4u_po_match()
+        action = order.with_user(self.accountant).action_x4u_register_payment()
+        payment = self.env["account.payment"].with_user(self.accountant).browse(action["res_id"])
+        payment.write({"destination_account_id": self.advances.id})
+        # Posted the old way: on 216001, no advance tax invoice.
+        nothing = lambda self: self.env["account.move"]  # noqa: E731
+        with patch.object(type(payment), "_x4u_make_advance_invoice", nothing):
+            payment.action_post()
+        self.env.invalidate_all()
+        self.assertFalse(payment.x4u_advance_invoice_id)
+        self.assertEqual(_balance(self.env, self.advances, self.customer), -15750.0)
+        # What the migration does for it.
+        advance = payment.sudo()._x4u_make_advance_invoice()
+        self.env.invalidate_all()
+        self.assertEqual(payment.x4u_advance_invoice_id, advance)
+        self.assertEqual(advance.payment_state, "paid")
+        self.assertEqual(payment.x4u_advance_transfer_ids.state, "posted")
+        self.assertEqual(_balance(self.env, self.advances, self.customer), -15000.0)
+        self.assertEqual(_balance(self.env, self.receivable, self.customer), 0.0)
+        self.assertEqual(self._vat(), 750.0)
+
     def test_customer_accounts_show_the_advances(self):
+        """The advance, net of the VAT already invoiced on it, on the customer's accounts."""
         self._sell()
         action = self.env.ref("x4u_account.x4u_customer_accounts_action")
         lines = self.env["account.move.line"].search(safe_eval(action.domain) + [("partner_id", "=", self.customer.id)])
         self.assertIn(self.advances, lines.account_id)
-        self.assertEqual(sum(lines.mapped("balance")), -15750.0)
+        self.assertEqual(sum(lines.mapped("balance")), -15000.0)
 
     def test_outstanding_moves_to_the_bank(self):
         """An old payment still on Outstanding Receipts goes to the bank on the upgrade."""

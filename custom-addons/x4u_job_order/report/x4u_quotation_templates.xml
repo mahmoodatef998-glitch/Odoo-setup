@@ -114,7 +114,7 @@
                     </tr>
                 </table>
                 <t t-set="number" t-value="0"/>
-                <t t-foreach="o.order_line.sorted('sequence')" t-as="line">
+                <t t-foreach="o.order_line.filtered(lambda l: not l.is_downpayment).sorted('sequence')" t-as="line">
                     <div style="page-break-inside: avoid;">
                         <table class="lines">
                             <t t-if="line.display_type == 'line_section'">

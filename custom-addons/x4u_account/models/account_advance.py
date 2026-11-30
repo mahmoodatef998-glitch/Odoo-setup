@@ -2,11 +2,18 @@
 
 - Payments straight to the bank: a bank or cash journal's payment methods post to the journal's own
   account (no Outstanding Receipts / Payments); the cheques keep their PDC accounts.
-- Advances: a payment for a sales order goes to 216001 Advances from Customers (no VAT), a payment
-  for a PO to 137012 Advances to Suppliers. The tax invoice (bill) of the order takes what it needs to
-  the customer's (vendor's) account with a transfer entry and applies it, by itself.
+- Advances: a payment for a PO goes to 137012 Advances to Suppliers; the bill of the order takes
+  what it needs to the vendor's account with a transfer entry and applies it, by itself.
+
+The user, 2026-11-30 (VAT on customer advances): UAE VAT is due when the money comes in (the date
+of supply is the earliest of the delivery, the payment and the tax invoice), so a payment for a
+sales order gets its own tax invoice at once - an advance (down payment) invoice of the order:
+Dr Customer / Cr 216001 Advances from Customers + Cr VAT OUT, paid by the payment. The tax invoice
+of the goods deducts the advances with their VAT (Odoo's down payment lines). An old advance still
+on 216001 (before this) gets its tax invoice the same way, through a transfer entry.
 """
 from odoo import Command, _, api, fields, models
+from odoo.tools import format_amount
 
 from .account_payment_method import PDC
 
@@ -33,6 +40,11 @@ class AccountPayment(models.Model):
     x4u_advance_transfer_ids = fields.One2many(
         "account.move", "x4u_advance_payment_id", string="Advance Transfers", readonly=True,
     )
+    x4u_advance_invoice_id = fields.Many2one(
+        "account.move", string="Advance Tax Invoice", copy=False, readonly=True, index="btree_not_null",
+        help="The tax invoice of this advance (UAE VAT is due when the money comes in); the tax invoice "
+        "of the goods deducts it.",
+    )
 
     def _x4u_advance_kind(self):
         """'customer' for money received for a sales order, 'vendor' for money paid for a PO."""
@@ -54,8 +66,10 @@ class AccountPayment(models.Model):
                 if counterpart:
                     pay.destination_account_id = counterpart.account_id
                 continue
+            # A vendor advance waits on 137012; a customer advance goes to the customer's account,
+            # where its advance tax invoice is (2026-11-30).
             kind = pay._x4u_advance_kind()
-            account = kind and _advance_account(self.env, pay.company_id, kind)
+            account = kind == "vendor" and _advance_account(self.env, pay.company_id, kind)
             if account:
                 pay.destination_account_id = account
         return res
@@ -165,15 +179,86 @@ class AccountPayment(models.Model):
         partials = lines.matched_debit_ids | lines.matched_credit_ids
         return (partials.debit_move_id.move_id | partials.credit_move_id.move_id).filtered(lambda move: move.is_invoice(True))
 
+    def _x4u_make_advance_invoice(self):
+        """The tax invoice of a customer advance (2026-11-30): the order's down payment invoice for
+        what the payment brings, dated the day the money came in, paid by the payment. None once the
+        tax invoice of the goods is out (it takes the payment), nor beyond the order's total."""
+        self.ensure_one()
+        order = self.x4u_sale_order_id.sudo()
+        if not order or order.state == "cancel" or self.x4u_advance_invoice_id.state == "posted":
+            return self.env["account.move"]
+        invoices = order.invoice_ids.filtered(lambda move: move.state == "posted")
+        if invoices.filtered(lambda move: move.move_type == "out_invoice" and move._x4u_is_final_invoice()):
+            return self.env["account.move"]
+        open_amount = abs(sum(self._x4u_open_counterpart_lines().mapped("amount_residual_currency")))
+        amount = self.currency_id._convert(open_amount, order.currency_id, self.company_id, self.date)
+        invoiced = sum(
+            move.amount_total * (1 if move.move_type == "out_invoice" else -1)
+            for move in invoices.filtered(lambda move: move.move_type in ("out_invoice", "out_refund"))
+        )
+        amount = order.currency_id.round(min(amount, order.amount_total - invoiced))
+        if order.currency_id.compare_amounts(amount, 0.0) <= 0:
+            return self.env["account.move"]
+        reference = self.x4u_proforma_id.name or self.memo or self.name
+        label = _("Advance payment for %(order)s (%(reference)s)", order=order.name, reference=reference)
+        wizard = (
+            self.env["sale.advance.payment.inv"]
+            .sudo()
+            .with_company(order.company_id)
+            .with_context(active_model="sale.order", active_ids=order.ids, x4u_advance_label=label)
+            .create({"advance_payment_method": "fixed", "fixed_amount": amount})
+        )
+        invoice = wizard._create_invoices(order)
+        invoice.write({"invoice_date": self.date, "ref": reference})
+        invoice.action_post()
+        self.x4u_advance_invoice_id = invoice
+        for line in self._x4u_lines_for(invoice):
+            invoice.js_assign_outstanding_line(line.id)
+        order.message_post(
+            body=_(
+                "Advance tax invoice %(invoice)s for %(payment)s: VAT %(vat)s due on the money received.",
+                invoice=invoice._get_html_link(),
+                payment=self.name,
+                vat=format_amount(self.env, invoice.amount_tax, invoice.currency_id),
+            )
+        )
+        return invoice
+
+    def _x4u_undo_advance_invoices(self):
+        """The money did not come in after all (payment reset, cheque cancelled): its advance tax
+        invoice is cancelled with a credit note - unless the tax invoice of the goods already deducted
+        it; then it stays, unpaid: the customer owes it."""
+        for pay in self.sudo().filtered(lambda p: p.x4u_advance_invoice_id.state == "posted"):
+            invoice = pay.x4u_advance_invoice_id
+            deducted = invoice.invoice_line_ids.sale_line_ids.invoice_lines.filtered(
+                lambda line, inv=invoice: line.move_id != inv
+                and line.move_id.state == "posted"
+                and line.move_id.move_type == "out_invoice"
+            )
+            if deducted:
+                continue
+            invoice.line_ids.remove_move_reconcile()
+            invoice._reverse_moves(
+                [{"date": fields.Date.context_today(self), "ref": _("Reversal of %s: the advance did not come in", invoice.name)}],
+                cancel=True,
+            )
+            pay.x4u_advance_invoice_id = False
+
     def action_post(self):
         res = super().action_post()
         # Paid after the tax invoice (bill): it takes the payment at once.
         for pay in self.sudo():
             kind = pay._x4u_advance_kind()
             if kind == "customer":
-                documents = pay.x4u_sale_order_id.invoice_ids.filtered(
+                order = pay.x4u_sale_order_id
+                pay._x4u_make_advance_invoice()
+                documents = order.invoice_ids.filtered(
                     lambda move: move.state == "posted" and move.move_type == "out_invoice" and move.payment_state in ("not_paid", "partial")
                 )
+                # An advance tax invoice left unpaid (its payment was reset after the tax invoice of
+                # the goods deducted it) first, then the tax invoice of the goods.
+                for invoice in documents.filtered(lambda move: not move._x4u_is_final_invoice()):
+                    invoice._x4u_assign_payments(pay, lambda payment: payment.x4u_proforma_id.name)
                 documents._x4u_apply_advances()
             elif kind == "vendor":
                 documents = pay.x4u_purchase_order_id.invoice_ids.filtered(
@@ -184,7 +269,26 @@ class AccountPayment(models.Model):
 
     def action_draft(self):
         self._x4u_undo_advance_transfers()
+        self._x4u_undo_advance_invoices()
         return super().action_draft()
+
+
+class SaleAdvancePaymentInv(models.TransientModel):
+    _inherit = "sale.advance.payment.inv"
+
+    def _prepare_down_payment_lines_values(self, order):
+        """2026-11-30: an advance is owed to the customer until the tax invoice of the goods - on
+        216001 Advances from Customers, not a sale, and not on the order's analytic account."""
+        values, accounts = super()._prepare_down_payment_lines_values(order)
+        account = _advance_account(self.env, order.company_id, "customer")
+        if account:
+            accounts = [account] * len(accounts)
+            for vals in values:
+                vals.pop("analytic_distribution", None)
+        return values, accounts
+
+    def _get_down_payment_description(self, order):
+        return self.env.context.get("x4u_advance_label") or super()._get_down_payment_description(order)
 
 
 class AccountJournal(models.Model):

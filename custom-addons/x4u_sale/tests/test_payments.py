@@ -199,7 +199,6 @@ class TestSalePayments(TransactionCase):
         self.assertEqual(order.x4u_po_check_user_id, self.accountant)
         with self.assertRaisesRegex(UserError, "first payment"):
             as_accountant.action_confirm()
-        moves_before = self.env["account.move"].search_count([("move_type", "=", "out_invoice")])
         payment = self._pay(order)
         self.assertEqual((payment.amount, payment.x4u_sale_order_id), (15750.0, order))
         proforma = payment.x4u_proforma_id
@@ -215,7 +214,8 @@ class TestSalePayments(TransactionCase):
         self.assertEqual(order.state, "sale")
         self.assertTrue(order.locked)
         self.assertFalse(self._todo(order, self.check_type))
-        self.assertEqual(self.env["account.move"].search_count([("move_type", "=", "out_invoice")]), moves_before)
+        # Confirming makes no tax invoice (x4u_account gives each payment its advance tax invoice).
+        self.assertFalse(order.invoice_ids.filtered(lambda move: move._x4u_is_final_invoice()))
 
     # O2 / O5: terms with no payment with the order go with the customer PO only
     def test_no_advance_terms(self):
@@ -324,7 +324,7 @@ class TestSalePayments(TransactionCase):
             }
         )
         self.assertEqual(manual.x4u_proforma_id, proforma)
-        self.assertFalse(order.invoice_ids)
+        self.assertFalse(order.invoice_ids.filtered(lambda move: move._x4u_is_final_invoice()))
 
     # S3: Custom: the Salesperson writes the schedule (100% in all), frozen once sent
     def test_custom_schedule(self):
@@ -385,10 +385,13 @@ class TestSalePayments(TransactionCase):
         self._pay(order)
         other = self._sell()
         invoice = self._tax_invoice(order)
-        self.assertEqual(invoice.amount_total, 52500.0)
+        # With x4u_account each payment has its advance tax invoice, and this one deducts them.
+        advances = order.invoice_ids.filtered(lambda move: not move._x4u_is_final_invoice())
+        self.assertEqual(invoice.amount_total + sum(advances.mapped("amount_total")), 52500.0, "the order invoiced once")
         self.assertEqual(invoice.amount_residual, 21000.0)
-        self.assertEqual(invoice.payment_state, "partial")
-        self.assertIn(order.x4u_proforma_id.name, invoice.message_ids[0].body)
+        if not advances:
+            self.assertEqual(invoice.payment_state, "partial")
+            self.assertIn(order.x4u_proforma_id.name, invoice.message_ids[0].body)
         self.assertEqual(set(order.x4u_proforma_ids.mapped("state")), {"invoiced"})
         self.assertEqual(order.x4u_amount_remaining, 21000.0)
         self.assertFalse(order.x4u_final_invoice_paid)
