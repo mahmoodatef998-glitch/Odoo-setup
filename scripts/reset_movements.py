@@ -2,8 +2,9 @@
 start the pilot again after UAT Phases 3-4 and follow the reports with every movement).
 
 Deleted: sales / purchase orders, purchase requests, PIs, receipts / deliveries / transfers, stock,
-serials, Job Orders, MOs, generator cards, invoices, bills, payments, PDC deposits, assets, journal
-entries, analytic lines, and their chatter, activities and attachments. The numbering starts again
+serials, Job Orders, MOs, generator cards, invoices (advance tax invoices too), bills, payments, PDC
+deposits, assets, journal entries, analytic lines, the Job Orders' analytic accounts, the orders'
+documents, and their chatter, activities and attachments. The numbering starts again
 from 1 (PO001, WH/IN/00001, MO001, PI1, 4U-INV-2026-0001...). Products whose cost came from the
 deleted stock go back to cost 0.
 Kept: users and their passwords, companies, contacts, products and the generator catalog, prices,
@@ -37,7 +38,8 @@ MODELS = [
     "x4u.ready.order", "x4u.alternator.serial", "stock.lot",
     "x4u.purchase.proforma", "x4u.purchase.schedule", "purchase.order.line", "purchase.order",
     "purchase.request.allocation", "purchase.request.line", "purchase.request",
-    "x4u.sale.proforma", "x4u.sale.schedule", "sale.order.option", "sale.order.line", "sale.order",
+    "x4u.sale.order.document", "x4u.sale.proforma", "x4u.sale.schedule", "sale.order.option",
+    "sale.order.line", "sale.order",
 ]
 # Numbering of these starts again from 1 (with every picking type's own sequence).
 SEQUENCE_CODES = [
@@ -95,6 +97,25 @@ for _pass in range(len(pending) + 1):
         raise RuntimeError("Still referenced: %s" % ", ".join(m._name for m in blocked))
     pending = blocked
 env.invalidate_all()
+
+# The Job Orders' analytic accounts (one per Job Order / ready order, 2026-11-30): movements too;
+# the plan stays. One still used elsewhere (a budget, say) is kept and named.
+plan = env.ref("x4u_job_order.analytic_plan_job_orders", raise_if_not_found=False)
+if plan:
+    cr.execute(
+        "SELECT a.id FROM account_analytic_account a JOIN account_analytic_plan p ON p.id = a.plan_id "
+        "WHERE p.id = %s OR p.parent_path LIKE %s",
+        [plan.id, "%s%%" % plan.parent_path],
+    )
+    for (account_id,) in cr.fetchall():
+        cr.execute("SAVEPOINT x4u_reset_analytic")
+        try:
+            cr.execute("DELETE FROM account_analytic_account WHERE id = %s", [account_id])
+            cr.execute("RELEASE SAVEPOINT x4u_reset_analytic")
+        except (errors.ForeignKeyViolation, errors.RestrictViolation):
+            cr.execute("ROLLBACK TO SAVEPOINT x4u_reset_analytic")
+            print("Kept analytic account %s: still used" % account_id)
+    env.invalidate_all()
 
 if valued_products:
     cr.execute("UPDATE product_product SET standard_price = NULL WHERE id = ANY(%s)", [valued_products])
