@@ -156,6 +156,7 @@ def x4u_setup(env):
         _monthly_pl(env, company)
         _gbp_rate_provider(env, company)
         _focus_chart_cleanup(env, company)
+        _vat_setup(env, company)
     env = main_env
     _statements_follow_the_company(env)
     _trn_label(env)
@@ -936,6 +937,57 @@ def _bank_auto_reconcile(env, company):
         perfect = model.allow_payment_tolerance and not model.payment_tolerance_param and model.match_partner
         if perfect and model.match_text_location_label and not model.auto_reconcile:
             model.auto_reconcile = True
+
+
+def _vat_setup(env, company):
+    """The accounting review of the pilot, 2026-12-01 (spec §25), safe to run again:
+    - "Non-UAE" applies only outside the UAE: with no country it caught UAE contacts that have no
+      emirate and turned their 5% into 0%;
+    - "Designated Zone" (chosen on the contact): a free-zone supplier's purchases at 0%, outside the
+      scope (the user: the supplier is in the free zone, 0% VAT);
+    - the export tax "0% EX" in Box 4 (Zero rated supplies) like "0%": Odoo's template left it out of
+      the VAT return;
+    - the Vendor Bills journal has no default account: a bill line with no product went to 421001
+      Cost Of Sales; the Accountant picks the account."""
+    Fpos = env["account.fiscal.position"].with_context(active_test=False)
+    Tax = env["account.tax"].with_context(active_test=False)
+    uae = env.ref("base.ae", raise_if_not_found=False)
+    in_company = Fpos._check_company_domain(company)
+
+    non_uae = Fpos.search([*in_company, ("name", "=", "Non-UAE")], limit=1)
+    if non_uae and uae:
+        Group = env["res.country.group"]
+        outside = Group.search([("name", "=", "Outside the UAE")], limit=1) or Group.create(
+            {"name": "Outside the UAE", "country_ids": [Command.set(env["res.country"].search([("id", "!=", uae.id)]).ids)]}
+        )
+        if non_uae.country_id or non_uae.country_group_id != outside:
+            non_uae.write({"country_id": False, "country_group_id": outside.id})
+
+    purchase_5 = Tax.search([*Tax._check_company_domain(company), ("type_tax_use", "=", "purchase"), ("name", "=", "5%"), ("active", "=", True)], limit=1)
+    purchase_0 = Tax.search([*Tax._check_company_domain(company), ("type_tax_use", "=", "purchase"), ("name", "=", "0%"), ("active", "=", True)], limit=1)
+    if purchase_5 and purchase_0 and not Fpos.search([*in_company, ("name", "=", "Designated Zone")], limit=1):
+        Fpos.create(
+            {
+                "name": "Designated Zone",
+                "company_id": company.id,
+                "auto_apply": False,
+                "tax_ids": [Command.create({"tax_src_id": purchase_5.id, "tax_dest_id": purchase_0.id})],
+            }
+        )
+
+    zero = Tax.search([*Tax._check_company_domain(company), ("type_tax_use", "=", "sale"), ("name", "=", "0%")], limit=1)
+    export = Tax.search([*Tax._check_company_domain(company), ("type_tax_use", "=", "sale"), ("name", "=", "0% EX")], limit=1)
+    if zero and export:
+        for kind in ("invoice_repartition_line_ids", "refund_repartition_line_ids"):
+            tags = zero[kind].filtered(lambda line: line.repartition_type == "base").tag_ids
+            base = export[kind].filtered(lambda line: line.repartition_type == "base")
+            if tags and base and not tags <= base.tag_ids:
+                base.tag_ids = [Command.link(tag.id) for tag in tags]
+
+    Journal = env["account.journal"]
+    bills = Journal.search([*Journal._check_company_domain(company), ("type", "=", "purchase"), ("code", "=", "BILL")], limit=1)
+    if bills.default_account_id:
+        bills.default_account_id = False
 
 
 def uninstall_hook(env):

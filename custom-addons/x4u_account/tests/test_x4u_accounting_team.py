@@ -10,6 +10,12 @@ class TestX4uAccountingTeam(TransactionCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
+        # Spec §25 R4: Vendor Bills has no default account (the Accountant picks it in the form);
+        # these tests write bill lines with neither product nor account, so they get one here.
+        _bills = cls.env["account.journal"].search([("type", "=", "purchase"), ("company_id", "=", cls.env.company.id)])
+        _bills.filtered(lambda j: not j.default_account_id).default_account_id = cls.env["account.account"].search(
+            [*cls.env["account.account"]._check_company_domain(cls.env.company), ("account_type", "=", "expense")], limit=1
+        )
         cls.company = cls.env.company
         cls.today = fields.Date.context_today(cls.env.user)
         cls.customer = cls.env["res.partner"].create({"name": "X4U Test Aging Customer"})
