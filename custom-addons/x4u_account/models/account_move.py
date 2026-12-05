@@ -60,6 +60,27 @@ class AccountMove(models.Model):
                 )
             )
 
+    def _x4u_check_stock_lines(self):
+        """Spec §26 T2 (the go-live review, 2026-12-05): on a customer invoice a stock product (a
+        generator, an engine, a part) comes from its sales order line - Create Tax Invoice on the order -
+        where the delivery takes it out of the stock and posts its cost. Typed on an invoice made by hand
+        it would post the revenue with nothing leaving the stock and no cost of sales."""
+        if self.env.context.get("x4u_allow_manual_stock_invoice"):
+            return
+        lines = self.sudo().filtered(lambda move: move.move_type == "out_invoice").invoice_line_ids.filtered(
+            lambda line: line.display_type == "product" and line.product_id.is_storable and not line.sale_line_ids
+        )
+        if lines:
+            raise UserError(
+                _(
+                    "%(moves)s: %(products)s is a stock product, so it is invoiced from its sales order "
+                    "(Create Tax Invoice on the order), where its delivery takes it out of the stock and posts "
+                    "its cost. Remove the line here, or make the invoice from the order.",
+                    moves=", ".join(lines.move_id.mapped("display_name")),
+                    products=", ".join(sorted(set(lines.product_id.mapped("display_name")))),
+                )
+            )
+
     @api.model
     def _x4u_cron_due_reminder(self, days=2):
         """The accounting team, 2026-11-27: a to-do for the Accountant (Settings › Sales › Accountant)
@@ -101,6 +122,7 @@ class AccountMove(models.Model):
 
     def _post(self, soft=True):
         self._x4u_check_trn()
+        self._x4u_check_stock_lines()
         posted = super()._post(soft)
         # Spec §9 S6: a line delivered before its invoice is settled by Odoo's own cost of sales;
         # one invoiced first is settled here when the delivery has also come.

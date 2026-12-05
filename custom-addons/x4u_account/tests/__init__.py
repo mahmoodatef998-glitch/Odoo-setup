@@ -7,3 +7,4 @@ from . import test_x4u_accounting_team
 from . import test_x4u_advances
 from . import test_x4u_stock_value
 from . import test_x4u_vat_setup
+from . import test_x4u_tax_invoice

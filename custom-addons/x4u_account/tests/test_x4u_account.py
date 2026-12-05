@@ -461,7 +461,8 @@ class TestX4uAccount(TransactionCase):
         self.assertEqual(self._lines(delivery.move_ids), {expense.code: 1200.0, code("134001"): -1200.0})
 
         # 4. Customer invoice: the revenue only, the cost of sales came with the delivery.
-        invoice = self.env["account.move"].create(
+        # Made by hand here (spec §26 T2 wants it from the sales order): the entries are what is checked.
+        invoice = self.env["account.move"].with_context(x4u_allow_manual_stock_invoice=True).create(
             {
                 "move_type": "out_invoice",
                 "partner_id": customer.id,

@@ -122,6 +122,8 @@ Job Order ← **Finish** ← بيفتح شاشة المولد على طول ← 
 - ✅ الفاتورة المطلوب عليها **0.00** (المقدم اتخصم فيها)، و 216001 **صفر**، و Customer Ledger: عميل تجربة **0.00**، والـ VAT بتاع الأوردر 3,000 اتسجل مرة واحدة (مع المقدم).
 - ✅ الفاتورة فيها الإيراد والضريبة بس، مفيش سطور تكلفة.
 - ✅ على الفاتورة زرار **Delivery Notes** ← WH/OUT/00001، وعلى إذن التسليم **Tax Invoice: 4U-INV-2026-0002** وجدول **Generator Serial Numbers**.
+- ✅ اطبع الفاتورة ← العنوان **Tax Invoice 4U-INV-2026-0002** (مش "Invoice")، وفاتورة المقدم 0001 كمان **Tax Invoice** (x4u_account 1.21).
+- ✅ جرّب الغلط: Accounting ← Customers ← Invoices ← New، العميل نفسه وسطر فيه المولد ← **Confirm** ← بيرفض: *... is a stock product, so it is invoiced from its sales order*. امسح المسودة.
 
 ## الأرصدة بعد كل خطوة
 Audit Reports ← **Trial Balance** (أو General Ledger) بعد كل خطوة. Dr = مدين، Cr = دائن، والفاضي = صفر.

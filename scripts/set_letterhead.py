@@ -1,7 +1,8 @@
 """x4u_reports §2: the 4U letterhead of every printed document, on the 4U company.
 
 Reads the git-ignored private/branding/ (it carries the company's details, never in Git):
-  letterhead.json        {"name", "tagline", "name_ar", "tagline_ar", "contact"}
+  letterhead.json        {"name", "tagline", "name_ar", "tagline_ar", "contact", optional "trn"}
+                         (no "trn": the TRN of the contact line; it becomes the company's TRN)
   4u-logo-hq.png         the logo on a transparent background -> the logo in the header
   hi-light.png           the large logo on white               -> the watermark (the gear only)
   letterhead-brands.png  the brands strip                      -> the footer
@@ -15,6 +16,7 @@ import base64
 import io
 import json
 import os
+import re
 
 from PIL import Image, ImageChops, ImageMath
 
@@ -97,6 +99,12 @@ def brands():
 
 texts = json.load(open(path("letterhead.json"), encoding="utf-8"))
 company = env["res.company"].search([("name", "ilike", "4U Power")], limit=1) or env.company
+# x4u_account §26 T1: the company's TRN, so its invoices print "Tax Invoice" (and l10n_ae's VAT
+# columns): "trn" in letterhead.json, or the "TRN: <15 digits>" of its contact line.
+trn = texts.get("trn") or (re.search(r"TRN\D{0,5}(\d{15})", texts.get("contact") or "") or [None, None])[1]
+if trn and company.vat != trn:
+    company.vat = trn
+    print("TRN set on", company.name)
 company.write(
     {
         "x4u_lh_name": texts.get("name"),

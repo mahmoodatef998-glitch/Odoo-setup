@@ -91,7 +91,8 @@ docker compose run --rm -T -v /opt/odoo4u/private/datasheets:/tmp/x4u_catalog:ro
   odoo shell -d odoo4u --no-http < scripts/import_generators.py
 # The 4U letterhead of every document (x4u_reports): copy private/branding/letterhead.json,
 # 4u-logo-hq.png, hi-light.png and letterhead-brands.png to /opt/odoo4u/private/branding/
-# (owner uid 100, chmod 600), then (it also sets the "4U Letterhead" layout and its A4 paper)
+# (owner uid 100, chmod 600), then (it also sets the "4U Letterhead" layout and its A4 paper, and
+# the company's TRN from letterhead.json, so the invoices print "Tax Invoice" - x4u_account §26)
 docker compose run --rm -T -v /opt/odoo4u/private/branding:/tmp/x4u_branding:ro web \
   odoo shell -d odoo4u --no-http < scripts/set_letterhead.py
 # Start the pilot again (the user, 2026-11-25): delete every movement (orders, receipts, stock,
