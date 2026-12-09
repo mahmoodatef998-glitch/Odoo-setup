@@ -1,5 +1,6 @@
 from odoo import Command, _, api, fields, models
 from odoo.exceptions import ValidationError
+from odoo.osv import expression
 
 from .stock_move import part_role
 
@@ -20,6 +21,33 @@ class ProductProduct(models.Model):
         "product.product", string="CKD", copy=False, readonly=True,
         help="The CKD of this model's engine and alternator, made when the model is ticked Built from CKD.",
     )
+
+    @api.model
+    def name_search(self, name="", args=None, operator="ilike", limit=100):
+        """Spec v0.16 K2 (the user, 2026-12-09): where a part is chosen for a Job Order (its Components
+        tab, Use CKD), the products held in WH/Stock come first in the search."""
+        if not self.env.context.get("x4u_stock_first"):
+            return super().name_search(name, args, operator, limit)
+        in_stock = self._x4u_in_stock_ids()
+        domain = args or []
+        first = super().name_search(name, expression.AND([domain, [("id", "in", in_stock)]]), operator, limit)
+        if limit and len(first) >= limit:
+            return first
+        rest = super().name_search(
+            name, expression.AND([domain, [("id", "not in", in_stock)]]), operator, limit and limit - len(first)
+        )
+        return first + rest
+
+    @api.model
+    def _x4u_in_stock_ids(self):
+        """The products with a quantity on hand in the warehouses' stock (WH/Stock and under it)."""
+        warehouses = self.env["stock.warehouse"].sudo().search([("company_id", "in", self.env.companies.ids)])
+        if not warehouses:
+            return []
+        groups = self.env["stock.quant"].sudo()._read_group(
+            [("location_id", "child_of", warehouses.lot_stock_id.ids), ("quantity", ">", 0)], ["product_id"]
+        )
+        return [product.id for (product,) in groups]
 
     @api.model
     def _x4u_ckd_for(self, engine, alternator):

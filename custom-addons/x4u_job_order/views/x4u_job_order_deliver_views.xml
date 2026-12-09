@@ -141,7 +141,7 @@
                     are already on an RFQ, and the CKD is requested if the stock does not cover it.
                 </p>
                 <group>
-                    <field name="product_id" options="{'no_create': True}"/>
+                    <field name="product_id" options="{'no_create': True}" context="{'x4u_stock_first': True}"/>
                     <field name="on_hand" invisible="not product_id"/>
                     <field name="free_qty" invisible="not product_id"/>
                 </group>

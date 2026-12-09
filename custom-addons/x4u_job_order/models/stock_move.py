@@ -112,6 +112,18 @@ class StockMove(models.Model):
                     }
                 )
 
+    def unlink(self):
+        # Spec v0.16 K1: a part deleted on the Components tab of an open Job Order leaves with its
+        # Pick Components move and its material request line. Code that runs as the system (sudo)
+        # keeps Odoo's rule.
+        productions = self.env["mrp.production"]
+        if not self.env.su:
+            productions = productions._x4u_remove_parts(self)
+        res = super().unlink()
+        for production in productions:
+            production.sudo()._x4u_refresh_parts()
+        return res
+
     def _action_assign(self, force_qty=False):
         # Spec v0.8 F1: Job Order parts stay free in stock, not at the confirmation, not at the
         # receipt; Deliver Materials takes them for the Job Order you choose.

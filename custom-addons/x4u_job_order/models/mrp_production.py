@@ -209,7 +209,21 @@ class MrpProduction(models.Model):
     def write(self, vals):
         if SERIAL_FIELDS.keys() & vals.keys() and not self.env.context.get("x4u_serial_sync"):
             self._x4u_check_serials(vals)
-        return super().write(vals)
+        if "move_raw_ids" not in vals:
+            return super().write(vals)
+        # Spec v0.16 K1: a part added by hand on the Components tab of an open Job Order is requested
+        # like the parts of the bill of materials (only what the stock does not cover, F3).
+        jobs = self.filtered(lambda p: p.x4u_is_job_order and p.x4u_job_state in OPEN_STATES)
+        before = {production: production.move_raw_ids for production in jobs}
+        res = super().write(vals)
+        for production in jobs:
+            added = (production.move_raw_ids - before[production]).filtered(lambda m: m.state != "cancel")
+            if added:
+                production.sudo().message_post(
+                    body=_("Part added: %s.", ", ".join(added.product_id.mapped("display_name")))
+                )
+            production.sudo()._x4u_after_parts_change(added)
+        return res
 
     def x4u_set_serials(self, **values):
         """What was delivered or fitted, written by the system (no J3 check)."""
@@ -851,7 +865,7 @@ class MrpProduction(models.Model):
         production = self.sudo()
         if ckd and not part_role(self.env, ckd) == "ckd":
             raise UserError(_("%s is not a CKD (category CKD).", ckd.display_name))
-        raw, picks = production._x4u_switch_moves()
+        raw = production._x4u_switch_moves()[0]
         Move = self.env["stock.move"].sudo()
         if ckd:
             values = [production._get_move_raw_values(ckd, production.product_qty, ckd.uom_id)]
@@ -867,35 +881,95 @@ class MrpProduction(models.Model):
         # whose components are all cancelled.
         new_moves = Move.create(values)
         production._autoconfirm_production()
-        lines = picks._x4u_request_lines().filtered(lambda line: not line.cancelled)
-        ordered = lines.filtered("purchase_lines")
-        (lines - ordered).do_cancel()
         removed = raw.product_id
-        pickings = picks.picking_id
-        (raw | picks)._action_cancel()
-        (raw | picks).unlink()
-        # A Pick Components backorder that held only these parts is left empty.
-        pickings.filtered(lambda picking: not picking.move_ids).unlink()
-        requests = production._x4u_purchase_requests()
-        requests.filtered(lambda r: r.state in ("draft", "to_approve")).button_approved()
-        for request in requests:
-            production._x4u_log("material_request", document=request, date=request.create_date)
+        notes = production._x4u_cancel_parts(raw)
+        raw.unlink()
         body = _(
             "Parts: %(new)s instead of %(old)s.",
             new=", ".join(new_moves.product_id.mapped("display_name")),
             old=", ".join(removed.mapped("display_name")) or "-",
         )
+        production.message_post(body=" ".join(filter(None, [body, notes])))
+        production._x4u_after_parts_change(new_moves)
+
+    def _x4u_cancel_parts(self, raw):
+        """Parts taken off this Job Order before Deliver Materials (spec v0.9 C4, v0.16 K1), with
+        their Pick Components moves. Their lines in the material request close, unless Purchasing
+        already put them on an RFQ: those come in free in stock for any other Job Order (F1). A
+        serial chosen for them on the Serial tab is let go. Returns what the chatter says about it."""
+        self.ensure_one()
+        picks = raw.move_orig_ids.filtered(lambda m: m.state != "cancel")
+        lines = picks._x4u_request_lines().filtered(lambda line: not line.cancelled)
+        ordered = lines.filtered("purchase_lines")
+        (lines - ordered).do_cancel()
+        pickings = picks.picking_id
+        # skip_mo_check: Odoo cancels a manufacturing order once all its components are cancelled,
+        # and the part that replaces this one may be added after.
+        (raw | picks).with_context(skip_mo_check=True)._action_cancel()
+        picks.unlink()
+        # A Pick Components backorder that held only these parts is left empty.
+        pickings.filtered(lambda picking: not picking.move_ids).unlink()
+        kept = (self.move_raw_ids - raw).filtered(lambda m: m.state != "cancel").product_id
+        let_go = {field: False for field in SERIAL_FIELDS if self[field] and self[field].product_id not in kept}
+        if let_go:
+            self.x4u_set_serials(**let_go)
+        notes = []
         if lines - ordered:
-            body += " " + _("Closed in the material request: %s.", ", ".join((lines - ordered).request_id.mapped("name")))
+            notes.append(_("Closed in the material request: %s.", ", ".join((lines - ordered).request_id.mapped("name"))))
         if ordered:
-            body += " " + _(
-                "Already ordered (%s): they come in free in stock for another Job Order.",
-                ", ".join(ordered.purchase_lines.order_id.mapped("name")),
+            notes.append(
+                _(
+                    "Already ordered (%s): they come in free in stock for another Job Order.",
+                    ", ".join(ordered.purchase_lines.order_id.mapped("name")),
+                )
             )
-        production.message_post(body=body)
+        return " ".join(notes)
+
+    def _x4u_after_parts_change(self, new_moves):
+        """The material request of the parts added (approved, on the timeline, a to-do for
+        Purchasing if something is to buy), and the flag that follows the stock (F4)."""
+        self.ensure_one()
+        requests = self._x4u_purchase_requests()
+        requests.filtered(lambda r: r.state in ("draft", "to_approve")).button_approved()
+        for request in requests:
+            self._x4u_log("material_request", document=request, date=request.create_date)
         if new_moves.move_orig_ids._x4u_request_lines():
-            production._x4u_notify("purchase", _("Order the material for %s", production.name))
-        production._x4u_refresh_parts()
+            self._x4u_notify("purchase", _("Order the material for %s", self.name))
+        self._x4u_refresh_parts()
+
+    def _x4u_check_remove(self, parts):
+        self.ensure_one()
+        if not self.env.user.has_group("mrp.group_mrp_user"):
+            raise UserError(_("Only the Operation Manager or the General Manager changes the parts of a Job Order."))
+        picks = parts.move_orig_ids.filtered(lambda m: m.state != "cancel")
+        sent = (parts | picks).filtered(lambda m: m.state == "done" or m.picked or m.quantity)
+        if sent or self.x4u_job_state not in OPEN_STATES:
+            raise UserError(
+                _(
+                    "%(job)s: %(parts)s is already delivered to the factory, so it stays. A part changes "
+                    "only before Deliver Materials.",
+                    job=self.name,
+                    parts=", ".join((sent.product_id or parts.product_id).mapped("display_name")),
+                )
+            )
+
+    @api.model
+    def _x4u_remove_parts(self, moves):
+        """Spec v0.16 K1 (the user, 2026-12-09): a part deleted on the Components tab of an open Job
+        Order, e.g. the canopy of the bill of materials, to fit another one from stock. Odoo refuses to
+        delete a part linked to its Pick Components move ("linked to another operation"); both go here,
+        before Deliver Materials. Returns the Job Orders changed."""
+        parts = moves.filtered(
+            lambda m: m.state not in ("draft", "cancel") and m.raw_material_production_id.x4u_is_job_order
+        )
+        productions = parts.raw_material_production_id
+        for production in productions:
+            removed = parts.filtered(lambda m, p=production: m.raw_material_production_id == p)
+            production._x4u_check_remove(removed)
+            notes = production.sudo()._x4u_cancel_parts(removed.sudo())
+            body = _("Part removed: %s.", ", ".join(removed.product_id.mapped("display_name")))
+            production.sudo().message_post(body=" ".join(filter(None, [body, notes])))
+        return productions
 
     def _x4u_check_finish(self):
         self.ensure_one()

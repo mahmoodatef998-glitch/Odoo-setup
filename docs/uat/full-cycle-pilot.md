@@ -98,6 +98,7 @@ Sales ← New: **عميل تجربة**، المولد Cummins 100 kVA (دينا�
 ## الخطوة 7: صرف الخامات (Operation Manager / Storekeeper)
 Job Order MO001 ← **Deliver Materials**: ✅ السيريالات متختارة لوحدها، الأقدم في المخزن (الماتور `ENG-T-0001`). **للتجربة غيّر الماتور لـ `ENG-T-0002`** (اللي بـ 23,000) علشان القيود تطلع زي الجدول ← Confirm.
 - لو قطعة ناقصة من المخزن: **Buy Missing Parts** على الـ Job Order (Purchasing) بيعمل RFQ لكل مورد بضغطة.
+- **تغيير قطعة** (Operation Manager، قبل Deliver Materials، x4u_job_order 1.30): تاب **Components** ← امسح سطر الكانوبي ← Add a line ← اكتب "Canopy": ✅ اللي ليه رصيد في المخزن بيطلع الأول ← Save ← ✅ الـ chatter: "Part removed" و "Part added"، ومفيش رفض "linked to another operation". **رجّع الكانوبي الأصلي بنفس الطريقة** قبل الصرف علشان القيود تطلع زي الجدول.
 
 ## الخطوة 8: المولد خلص (Operation Manager)
 Job Order ← **Finish** ← بيفتح شاشة المولد على طول ← Finish Job Order ← ✅ سيريال المولد = سيريال الماتور `ENG-T-0002`.
