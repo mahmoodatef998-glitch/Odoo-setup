@@ -88,9 +88,11 @@
             <xpath expr="//group[@name='group_extra_info']" position="inside">
                 <field name="x4u_proforma_names" invisible="not x4u_proforma_names"/>
             </xpath>
-            <!-- Spec v0.16 K2: a part to add is searched with what WH/Stock holds first -->
+            <!-- Spec v0.16 K2: a part to add is searched with what WH/Stock holds first; K3: no
+                 generator in it (the models named "... Silent Canopy" came before the canopies) -->
             <xpath expr="//page[@name='components']/field[@name='move_raw_ids']/list/field[@name='product_id']" position="attributes">
                 <attribute name="context">{'default_is_storable': True, 'x4u_stock_first': True}</attribute>
+                <attribute name="domain">[('type', '=', 'consu'), ('id', '!=', parent.product_id), ('x4u_is_generator', '=', False)]</attribute>
             </xpath>
             <!-- What the warehouse holds of each component, seen while the quantities are entered -->
             <xpath expr="//field[@name='move_raw_ids']/list/field[@name='product_uom_qty'][@widget='mrp_should_consume']" position="after">

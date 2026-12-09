@@ -2,6 +2,7 @@ from collections import defaultdict
 
 from odoo import Command, _, api, fields, models
 from odoo.exceptions import UserError
+from odoo.osv import expression
 from odoo.tools import float_compare
 
 from .serial_search import serial_domain
@@ -224,6 +225,10 @@ class MrpProduction(models.Model):
                 )
             production.sudo()._x4u_after_parts_change(added)
         return res
+
+    def _get_product_catalog_domain(self):
+        # Spec v0.16 K3: the Catalog of the Components tab offers parts, not generators.
+        return expression.AND([super()._get_product_catalog_domain(), [("x4u_is_generator", "=", False)]])
 
     def x4u_set_serials(self, **values):
         """What was delivered or fitted, written by the system (no J3 check)."""

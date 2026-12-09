@@ -35,6 +35,7 @@ Purchase ← Orders ← New، المورد: **مورد تجربة**:
 - Confirm (والـ Operation Manager يعمل Approve لو طلب).
 - ✅ الرقم **PO001**. ✅ زرار **Print PO** ظاهر فوق ← الـ PDF بشروط الدفع.
 - ✅ مفيش قيد (أمر الشراء لوحده مالوش قيد).
+- ✅ مفيش زرار **Create Bill** على الـ PO قبل الاستلام (x4u_purchase 1.6): فاتورة المورد بتتعمل من الاستلام، والدفع المقدم بـ **Record Vendor PI**.
 
 ## الخطوة 2: الاستلام (Purchasing & Storekeeper)
 Receive Products من الـ PO (أو Inventory ← Receipts ← **WH/IN/00001**):

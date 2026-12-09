@@ -17,6 +17,12 @@
                         groups="account.group_account_invoice"
                         invisible="state not in ('purchase', 'done') or x4u_proforma_state in ('to_check', 'mismatch', 'open', 'paid', 'billed')"/>
             </xpath>
+            <!-- Spec §10 B1 (the user, 2026-12-09): Odoo's grey Create Bill shows when there is nothing to
+                 bill (nothing received yet, or all billed) and only answers "There is no invoiceable
+                 line". Create Bill stays the yellow one, once something is received. -->
+            <xpath expr="//header/button[@name='action_create_invoice'][not(hasclass('oe_highlight'))]" position="attributes">
+                <attribute name="invisible">True</attribute>
+            </xpath>
             <xpath expr="//div[@name='button_box']" position="inside">
                 <button name="action_x4u_view_vendor_pis" type="object" class="oe_stat_button" icon="fa-file-text-o"
                         groups="account.group_account_invoice,account.group_account_readonly" invisible="not x4u_proforma_count">

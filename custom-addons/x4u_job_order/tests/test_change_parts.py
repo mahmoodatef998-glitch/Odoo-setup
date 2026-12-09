@@ -1,3 +1,5 @@
+from lxml import etree
+
 from odoo.exceptions import UserError
 from odoo.tests import Form, tagged
 
@@ -113,6 +115,27 @@ class TestChangeParts(X4uJobOrderCommon):
         self.assertFalse(production.x4u_body_lot_id)
         production.with_user(self.operation).x4u_body_lot_id = self._lots(self.body_open)
         self.assertEqual(production.x4u_body_lot_id.product_id, self.body_open)
+
+    # T62 (K3): no generator among the parts of the Components tab, in its search and its Catalog
+    def test_no_generator_as_a_part(self):
+        _order, production = self._sell()
+        other_generator = self.env["product.product"].create(
+            {
+                "name": "X4U Test Other Generator Silent Canopy",
+                "categ_id": self.env.ref("x4u_setup_base.categ_generators").id,
+                "is_storable": True,
+                "x4u_is_generator": True,
+                "x4u_kva_prime": 100.0,
+                "x4u_kva_standby": 110.0,
+            }
+        )
+        arch = etree.fromstring(self.env["mrp.production"].get_view(view_type="form")["arch"])
+        [field] = arch.xpath("//page[@name='components']/field[@name='move_raw_ids']/list/field[@name='product_id']")
+        self.assertIn("('x4u_is_generator', '=', False)", field.get("domain"))
+        self.assertIn("'x4u_stock_first': True", field.get("context"))
+        catalog = self.env["product.product"].search(production._get_product_catalog_domain())
+        self.assertIn(self.body_canopy, catalog)
+        self.assertNotIn(other_generator, catalog)
 
     # T61 (K2): where a part is chosen, the products held in stock come first
     def test_stock_first_in_search(self):

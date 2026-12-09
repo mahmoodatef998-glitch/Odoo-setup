@@ -31,3 +31,13 @@ class TestPrintPO(TransactionCase):
 
         html, _type = self.env["ir.actions.report"].with_user(buyer)._render_qweb_html(report, order.ids)
         self.assertIn(order.name.encode(), html)
+
+    def test_create_bill_once_received(self):
+        """Spec §10 B1 (T10): one Create Bill on the PO, the yellow one Odoo shows when something is to
+        bill; the grey one, shown when nothing is ("There is no invoiceable line"), is hidden."""
+        arch = etree.fromstring(self.env["purchase.order"].get_view(view_type="form")["arch"])
+        buttons = arch.xpath("//header/button[@name='action_create_invoice']")
+        shown = [button for button in buttons if button.get("invisible") not in ("True", "1")]
+        self.assertEqual(len(shown), 1)
+        self.assertIn("oe_highlight", shown[0].get("class"))
+        self.assertIn("invoice_status in ('no', 'invoiced')", shown[0].get("invisible"))
