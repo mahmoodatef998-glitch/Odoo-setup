@@ -71,6 +71,23 @@ docker compose up -d
 - After the pilot starts: drop it and put `dbfilter = ^odoo4u$`, `list_db = False` back (done
   2026-11-28).
 
+## The comparison database (2026-12-14, temporary)
+
+A month of Focus loaded in the database `focus`, to compare the reports with the accountants. It has its
+own address and its own Odoo process (`web-focus`, `compose.focus.yaml`, `deploy/focus.caddy`); the pilot's
+login, database and process are not touched. Not in the nightly backup: the data is loaded by scripts in
+the git-ignored `private/focus/`. Its scheduled jobs are off (the pilot's cron process sees every database).
+
+Remove it when the comparison is done:
+
+```bash
+docker compose rm -sf web-focus
+docker compose exec -T db dropdb -U odoo focus
+docker compose exec -T web rm -rf /var/lib/odoo/filestore/focus
+# .env: take compose.focus.yaml out of COMPOSE_FILE and delete FOCUS_DOMAIN, then
+docker compose up -d caddy
+```
+
 ## Every day
 - 02:30 `deploy/backup-daily.sh` (root crontab): `scripts/backup.ps1` → `/opt/odoo4u/backups`,
   kept 14 days. Plus Hetzner's daily server image.

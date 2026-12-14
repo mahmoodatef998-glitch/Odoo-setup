@@ -25,3 +25,6 @@
 		-Server
 	}
 }
+
+# More sites mounted there, if any (deploy/focus.caddy with compose.focus.yaml).
+import /etc/caddy/extra/*.caddy

@@ -1,0 +1,30 @@
+# Temporary: the database "focus" (a month of Focus loaded to compare the reports) next to the pilot,
+# on its own address for the accountants. Used ON TOP of the pilot's files, in the server's .env:
+#   COMPOSE_FILE=compose.yaml:compose.prod.yaml:compose.focus.yaml
+#   FOCUS_DOMAIN=<its address>
+# Its own Odoo process serves only "focus"; the pilot's keeps serving only odoo4u (config/odoo.conf).
+# To remove it: docs/deploy/hetzner-pilot.md, "The comparison database".
+services:
+  web-focus:
+    image: odoo4u-web:18.0-20261015
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      HOST: db
+      USER: odoo
+      PASSWORD: ${DB_PASSWORD}
+    # One small process, no scheduled jobs: it is there to read reports.
+    command: ["odoo", "--database=focus", "--db-filter=^focus$$", "--no-database-list", "--workers=0", "--max-cron-threads=0"]
+    volumes:
+      - filestore:/var/lib/odoo
+      - ./config:/etc/odoo
+      - ./custom-addons:/mnt/extra-addons
+      - ./oca-addons:/mnt/oca-addons:ro
+    restart: unless-stopped
+
+  caddy:
+    environment:
+      FOCUS_DOMAIN: ${FOCUS_DOMAIN:?FOCUS_DOMAIN is missing in .env}
+    volumes:
+      - ./deploy/focus.caddy:/etc/caddy/extra/focus.caddy:ro
