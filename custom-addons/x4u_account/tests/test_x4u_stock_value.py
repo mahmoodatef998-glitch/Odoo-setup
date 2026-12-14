@@ -118,3 +118,17 @@ class TestX4uStockValue(TransactionCase):
         salesperson = new_test_user(self.env, login="x4u_sv_sales", groups="base.group_user,sales_team.group_sale_salesman")
         self.assertNotIn(menu.id, self.env["ir.ui.menu"].with_user(salesperson)._visible_menu_ids(), "the costs are in it")
         self.assertIn(menu.id, self.env["ir.ui.menu"].with_user(storekeeper)._visible_menu_ids())
+
+    def test_accountant_exports_the_serials(self):
+        """Spec §28: an accountant has no right on the Lots, the Serials sheet still has to come out."""
+        receipt = self._receive(self.engine, 1, 9000.0)
+        accountant = new_test_user(self.env, login="x4u_sv_acc", groups="base.group_user,account.group_account_invoice")
+        wizard = self._report(user=accountant)
+        self.env.flush_all()
+        self.env.invalidate_all()
+        content = self.env["ir.actions.report"].with_user(accountant)._render_xlsx(
+            "x4u_account.action_report_x4u_stock_value_xlsx", wizard.ids, {}
+        )[0]
+        with zipfile.ZipFile(io.BytesIO(content)) as book:
+            xml = b"".join(book.read(name) for name in book.namelist() if name.endswith(".xml"))
+        self.assertIn(receipt.move_line_ids.lot_id.name.encode(), xml)

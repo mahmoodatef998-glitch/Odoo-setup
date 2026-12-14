@@ -68,7 +68,8 @@ class StockValueXlsx(models.AbstractModel):
             for line in wizard.line_ids.sorted(lambda line: (line.categ_id.complete_name or "", line.product_id.display_name)):
                 for lot in line.lot_ids:
                     serials.write(row, 0, line.product_id.display_name)
-                    serials.write(row, 1, lot.lot_id.name or "")
+                    # sudo: the Accountant sees the serials of the report, not the Lots themselves (spec §28).
+                    serials.write(row, 1, lot.lot_id.sudo().name or "")
                     serials.write_number(row, 2, lot.quantity, qty)
                     serials.write_number(row, 3, lot.value, money)
                     row += 1

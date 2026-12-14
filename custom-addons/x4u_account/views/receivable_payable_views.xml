@@ -125,6 +125,7 @@
         <field name="domain">[('parent_state', '=', 'posted')]</field>
         <!-- The current year: an income or expense account is read by year (2026-11-27). -->
         <field name="context">{'group_by': ['account_id'], 'create': False, 'search_default_x4u_this_year': 1}</field>
+        <!-- search_view_id: set below, with its All Fields search (spec §27). -->
     </record>
 
     <!-- The accounting team, 2026-11-27: the Partner Ledger grouped per partner (customers, vendors and
@@ -151,5 +152,23 @@
                         domain="[('date', '&gt;=', context_today().strftime('%Y-01-01')), ('date', '&lt;=', context_today().strftime('%Y-12-31'))]"/>
             </filter>
         </field>
+    </record>
+
+    <!-- Spec §27 (the user, 2026-12-14): in the General Ledger only, what is typed is looked for in every
+         column (Enter takes the first field). The other ledgers and Journal Items keep Odoo's search. -->
+    <record id="view_account_move_line_filter_x4u_ledger" model="ir.ui.view">
+        <field name="name">account.move.line.search.x4u.ledger</field>
+        <field name="model">account.move.line</field>
+        <field name="inherit_id" ref="account.view_account_move_line_filter"/>
+        <field name="mode">primary</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <xpath expr="//search/field[1]" position="before">
+                <field name="x4u_search_all" string="All Fields"/>
+            </xpath>
+        </field>
+    </record>
+    <record id="x4u_ledger_by_account_action" model="ir.actions.act_window">
+        <field name="search_view_id" ref="view_account_move_line_filter_x4u_ledger"/>
     </record>
 </odoo>

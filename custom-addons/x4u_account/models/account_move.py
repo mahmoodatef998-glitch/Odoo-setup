@@ -1,5 +1,9 @@
+import math
+from datetime import datetime
+
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
+from odoo.osv import expression
 
 from .account_payment import OPEN_PDC_STATES
 
@@ -152,6 +156,10 @@ class AccountMoveLine(models.Model):
         help="The other side of the entry: where the amount came from or went (spec §22 G1), e.g. a petty cash "
         "payment shows 530xxx Fuel. The largest amounts first.",
     )
+    x4u_search_all = fields.Char(
+        string="All Fields", compute="_compute_x4u_search_all", search="_search_x4u_search_all",
+        help="The search box of the General Ledger: each word is looked for in every column (spec §27).",
+    )
     x4u_cogs_sale_line_id = fields.Many2one(
         "sale.order.line", string="Cost of Sales For", copy=False, index="btree_not_null", readonly=True,
         help="Cost of sales posted when the delivery came after the invoice (spec §9 S6).",
@@ -168,6 +176,55 @@ class AccountMoveLine(models.Model):
                 if product.landed_cost_ok and product.type == "service":
                     vals["is_landed_costs_line"] = True
         return super().create(vals_list)
+
+    def _compute_x4u_search_all(self):
+        self.x4u_search_all = False
+
+    @api.model
+    def _x4u_search_word(self, word):
+        """Spec §27: the domain of a line with the word in any column: entry number, reference, label,
+        account, counterpart, partner, journal, product, tax, analytic (Job Order), amount or date."""
+        account = expression.OR([[("account_id.name", "ilike", word)], [("account_id.code", "ilike", word)]])
+        domains = [
+            [(name, "ilike", word)]
+            for name in (
+                "move_name", "ref", "name", "partner_id.name", "partner_id.ref", "partner_id.vat", "journal_id.name",
+                "product_id.name", "product_id.default_code", "tax_ids.name", "tax_line_id.name", "analytic_distribution",
+            )
+        ]
+        domains += [account, [("journal_id.code", "=ilike", word)], [("matching_number", "=", word)]]
+        # The Counterpart column: an account on the other side of the same entry.
+        for side, other in ((">", "<"), ("<", ">")):
+            domains.append([
+                ("balance", side, 0), ("move_id.line_ids", "any", expression.AND([[("balance", other, 0)], account])),
+            ])
+        try:
+            amount = float(word.replace(",", ""))
+        except ValueError:
+            amount = None
+        if amount is not None and math.isfinite(amount):
+            amount = abs(amount)
+            domains += [
+                [("debit", "=", amount)], [("credit", "=", amount)], [("amount_currency", "in", (amount, -amount))],
+            ]
+        for pattern in ("%d/%m/%Y", "%d-%m-%Y", "%Y-%m-%d"):
+            try:
+                day = datetime.strptime(word, pattern).date()
+            except ValueError:
+                continue
+            domains += [[("date", "=", day)], [("invoice_date", "=", day)], [("date_maturity", "=", day)]]
+        return expression.OR(domains)
+
+    @api.model
+    def _search_x4u_search_all(self, operator, value):
+        """Every word has to be in the line, each in any column: "acme 5,250" finds the line of 5,250 of Acme."""
+        if operator not in ("ilike", "like", "=", "=ilike", "not ilike", "!="):
+            raise UserError(_("Type a word to search the General Ledger."))
+        words = str(value or "").split()
+        domain = expression.AND([self._x4u_search_word(word) for word in words]) if words else expression.TRUE_DOMAIN
+        if operator in expression.NEGATIVE_TERM_OPERATORS:
+            return [("id", "not in", self._search(domain))]
+        return domain
 
     @api.depends("move_id.line_ids.account_id", "move_id.line_ids.balance")
     def _compute_x4u_counterpart(self):

@@ -89,3 +89,40 @@ class TestX4uLedger(TransactionCase):
             wizard = self.env[action["res_model"]].browse(action["res_id"])
             self.assertEqual(set(wizard.account_ids.mapped("account_type")), {account_type}, method)
             self.assertEqual(wizard.grouped_by, "partners")
+
+    def test_search_all_fields(self):
+        """Spec §27: one word in the General Ledger is looked for in every column."""
+        Line = self.env["account.move.line"]
+        partner = self.env["res.partner"].create({"name": "X4U Zephyr Motors"})
+        move = self.move.copy({"date": fields.Date.today(), "ref": "X4U-REF-7781"})
+        fuel_line = move.line_ids.filtered("debit")
+        petty_line = move.line_ids.filtered("credit")
+        move.write({"line_ids": [
+            Command.update(fuel_line.id, {"debit": 4321.75, "name": "Diesel for the workshop", "partner_id": partner.id}),
+            Command.update(petty_line.id, {"credit": 4321.75}),
+        ]})
+        move.action_post()
+
+        def found(text):
+            return Line.search([("x4u_search_all", "ilike", text), ("move_id", "in", (move + self.move).ids)])
+
+        self.assertEqual(found("zephyr"), fuel_line, "partner")
+        self.assertEqual(found("diesel workshop"), fuel_line, "two words of the label, not next to each other")
+        self.assertEqual(found("zephyr 4,321.75"), fuel_line, "partner and amount together")
+        self.assertFalse(found("zephyr nothing-like-this"), "every word has to be in the line")
+        self.assertEqual(found("X4U-REF-7781"), move.line_ids, "reference")
+        self.assertEqual(found(move.name), move.line_ids, "entry number")
+        self.assertEqual(found("4321.75"), move.line_ids, "amount")
+        self.assertEqual(found(fields.Date.today().strftime("%d/%m/%Y")), (move + self.move).line_ids, "date")
+        self.assertIn(fuel_line, found(self.fuel.code), "account code")
+        self.assertIn(petty_line, found(self.fuel.code), "counterpart")
+        self.assertEqual(Line.search([("x4u_search_all", "not ilike", "zephyr"), ("move_id", "=", move.id)]), petty_line)
+
+        # Only the General Ledger opens with it, as its first search field.
+        ledger = self.env.ref("x4u_account.x4u_ledger_by_account_action")
+        arch = Line.get_view(ledger.search_view_id.id, "search")["arch"]
+        self.assertLess(arch.index('name="x4u_search_all"'), arch.index('name="name"'))
+        self.assertIn("x4u_this_year", arch)
+        self.assertFalse(self.env.ref("x4u_account.x4u_partner_ledger_action").search_view_id)
+        standard = Line.get_view(self.env.ref("account.view_account_move_line_filter").id, "search")["arch"]
+        self.assertNotIn("x4u_search_all", standard)

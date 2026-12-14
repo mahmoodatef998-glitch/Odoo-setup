@@ -485,3 +485,17 @@ Create Landed Costs ← تختار الاستلام (Receipt) ← Compute ← Va
 | T2 | **المنتج المخزني** (مولد، ماتور، قطعة غيار) على فاتورة عميل لازم يكون من سطر أوردر البيع (Create Tax Invoice على الأوردر)، عشان التسليم يخرّجه من المخزن ويقيّد تكلفته. فاتورة متعملة بالإيد فيها منتج مخزني بتتحفظ Draft بس، وما بتتأكدش: الرسالة بتقول المنتج وتقول اعملها من الأوردر. الخدمات والسطور من غير منتج زي ما هي. المرتجع (Credit Note) مش ممنوع (تخفيض سعر أو مرتجع) | ✅ |
 
 الكود: `report/account_invoice_templates.xml` (priority 99، بعد l10n_ae)، و `AccountMove._x4u_check_stock_lines` في `_post`. الاختبار `tests/test_x4u_tax_invoice.py`.
+
+## 27. بحث واحد في كل المجالات في الـ General Ledger (v0.19، 2026-12-14) ✅
+المستخدم: "عاوز يبحث في كل المجالات للكلمه الي انا ببحث بيها مش شرط مجال واحد ... دا في ال G&L فقط".
+
+| # | البند | الحالة |
+|---|---|---|
+| S1 | في Accounting › Reporting › Audit Reports › **General Ledger**: الكتابة في البحث و Enter بتدوّر في **All Fields**: رقم القيد، Reference، Label، الحساب (كود واسم)، Counterpart، الـ Partner (اسم / Ref / TRN)، الـ Journal، المنتج، الضريبة، الـ Analytic (Job Order)، Matching، المبلغ، والتاريخ (dd/mm/yyyy) | ✅ |
+| S2 | أكتر من كلمة: كل كلمة لازم تكون في السطر، كل واحدة في أي عمود (مثلاً "acme 5,250") | ✅ |
+| S3 | الـ General Ledger بس. باقي الـ Ledgers و Journal Items ببحث Odoo العادي. فلتر This Year لسه شغال مع البحث | ✅ |
+
+الكود: `AccountMoveLine.x4u_search_all` و view `view_account_move_line_filter_x4u_ledger`. الاختبار `test_x4u_ledger.test_search_all_fields`.
+
+## 28. Excel تقرير Stock Value للمحاسب (v0.19، 2026-12-14) ✅
+التقرير كان بيفتح للمحاسب على الشاشة، و **Export Excel** بيقع برسالة صلاحيات على الـ Lots (صفحة Serials). بقى بيقرا اسم السيريال بس من غير صلاحية زيادة للدور. الاختبار `test_x4u_stock_value.test_accountant_exports_the_serials`.
