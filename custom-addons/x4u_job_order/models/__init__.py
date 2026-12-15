@@ -23,3 +23,4 @@ from . import purchase_request
 from . import res_config_settings
 from . import x4u_generator_catalog
 from . import product_price_columns
+from . import stock_move_line_history

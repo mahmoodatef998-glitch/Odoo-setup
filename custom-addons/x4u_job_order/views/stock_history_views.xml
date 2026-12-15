@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- x4u_job_order §0.17: an item's history. Moves History (Inventory > Reporting) shows for each
+         move In / Out, the order, the customer or vendor and the invoice or bill. -->
+    <record id="view_move_line_tree_x4u_history" model="ir.ui.view">
+        <field name="name">stock.move.line.list.x4u.history</field>
+        <field name="model">stock.move.line</field>
+        <field name="inherit_id" ref="stock.view_move_line_tree"/>
+        <field name="arch" type="xml">
+            <field name="reference" position="before">
+                <field name="x4u_direction" widget="badge" optional="show"
+                       decoration-success="x4u_direction == 'in'" decoration-danger="x4u_direction == 'out'"/>
+            </field>
+            <field name="reference" position="after">
+                <field name="x4u_order" optional="show"/>
+            </field>
+            <field name="picking_partner_id" position="attributes">
+                <attribute name="column_invisible">True</attribute>
+            </field>
+            <field name="location_dest_id" position="after">
+                <field name="x4u_partner_id" optional="show"/>
+                <field name="x4u_invoice" optional="show"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="stock_move_line_view_search_x4u_history" model="ir.ui.view">
+        <field name="name">stock.move.line.search.x4u.history</field>
+        <field name="model">stock.move.line</field>
+        <field name="inherit_id" ref="stock.stock_move_line_view_search"/>
+        <field name="arch" type="xml">
+            <field name="reference" position="after">
+                <field name="x4u_order" string="Order"/>
+                <field name="picking_partner_id" string="Customer / Vendor"/>
+            </field>
+        </field>
+    </record>
+
+    <!-- The serial's page: History next to Location and Traceability. -->
+    <record id="view_production_lot_form_x4u_history" model="ir.ui.view">
+        <field name="name">stock.lot.form.x4u.history</field>
+        <field name="model">stock.lot</field>
+        <field name="inherit_id" ref="stock.view_production_lot_form"/>
+        <field name="arch" type="xml">
+            <button name="action_lot_open_quants" position="before">
+                <button name="action_x4u_history" type="object" icon="fa-history" class="oe_stat_button">
+                    <div class="o_stat_info"><span class="o_stat_text">History</span></div>
+                </button>
+            </button>
+        </field>
+    </record>
+</odoo>

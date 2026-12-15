@@ -28,6 +28,7 @@
 - **شكل الجداول زي الـ Quotation (4U)**: عناوين الأعمدة capitals صغيرة، خط كحلي تحتها، سطر رمادي فاتح بين الصفوف، الـ Total كحلي بكتابة بيضا، التواريخ والمراجع بعنوان ذهبي، والعنوان (Invoice / Purchase Order...) بخط أصفر تحته.
 - **Paper "4U Letterhead (A4)"**: margin_top 45، header_spacing 38 (الـ header بيبدأ 7 مم من فوق)، margin_bottom 30، الجانبين 12.
 - **البيانات على الشركة** (تاب 4U Letterhead): الاسم والنشاط بالإنجليزي والعربي، الـ contact line (لو فاضية بتتبني من الـ Phone / Mobile / Email / Address / Tax ID)، اللوجو، الـ watermark، الماركات. بتتحمّل من `private/branding/` (برا الـ Git) بـ `scripts/set_letterhead.py`. شركة من غيرهم (ATA مثلًا) بتطبع بالـ layout العادي بتاع Odoo.
+- **18.0.1.0.1 (2026-12-15)**: الأدمن لما بيطبع أو يعمل Export لشركة مالهاش layout لسه، Odoo بيفتح الأول Configure Document Layout، والمعاينة بتاعتها كانت بتقع بـ "'base.document.layout' object has no attribute 'x4u_lh_ready'" (حصل في قاعدة نوفمبر `focus` من Stock Value › Export Excel). الشاشة دي بقت فيها حقول الـ letterhead نفسها (related على الشركة)، والمعاينة بتطلع بالـ letterhead أو بالـ layout العادي. Test: `test_layout_wizard_preview`.
 - اتصلّح معاه: الـ Quotation (4U) كانت بتقع لو السطر عليه VAT (`'%g%'` في الـ template، x4u_job_order 1.28)، وتفاصيل الـ PI بقت في سطر واحد (x4u_sale 2.5.1).
 - 🟡 شريط الماركات جاي من صورة 783 px (زي اللي في الـ PDF)؛ لو في نسخة عالية الجودة (PNG / SVG) من اللوجوهات بيبقى أوضح في الطباعة.
 

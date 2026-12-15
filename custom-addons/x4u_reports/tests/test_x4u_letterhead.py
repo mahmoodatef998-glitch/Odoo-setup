@@ -86,3 +86,14 @@ class TestX4uLetterhead(TransactionCase):
         html = self._html(other)
         self.assertNotIn("o_x4u_lh_header", html)
         self.assertIn("o_report_layout_standard", html)
+
+    def test_layout_wizard_preview(self):
+        """An Administrator printing for a company with no layout yet gets Configure Document Layout
+        first; its preview of the 4U Letterhead must render (it failed on x4u_lh_ready)."""
+        for company, shows in ((self.company, True), (self.env["res.company"].create({"name": "No Layout Co"}), False)):
+            wizard = self.env["base.document.layout"].with_company(company).create(
+                {"company_id": company.id, "report_layout_id": self.layout.id}
+            )
+            preview = str(wizard.preview)
+            self.assertEqual("ACME TRADING (FZC)" in preview, shows, company.name)
+            self.assertEqual("o_x4u_lh_header" in preview, shows, company.name)

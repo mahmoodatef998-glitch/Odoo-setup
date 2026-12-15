@@ -4,7 +4,7 @@
     "name": "4U Reports",
     "summary": "The 4U letterhead on every printed document: the header in English and Arabic with "
     "the logo and the contact line, the 4U watermark on every page, the brands at the bottom",
-    "version": "18.0.1.0.0",
+    "version": "18.0.1.0.1",
     "category": "Hidden",
     "license": "LGPL-3",
     "author": "4U Power Generation FZC",

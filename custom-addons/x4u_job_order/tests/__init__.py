@@ -9,3 +9,4 @@ from . import test_order_profit
 from . import test_generator_catalog
 from . import test_fewer_steps
 from . import test_change_parts
+from . import test_item_history
