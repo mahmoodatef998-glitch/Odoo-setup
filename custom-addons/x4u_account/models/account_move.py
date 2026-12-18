@@ -1,9 +1,11 @@
 import math
+import re
 from datetime import datetime
 
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 from odoo.osv import expression
+from odoo.tools import SQL
 
 from .account_payment import OPEN_PDC_STATES
 
@@ -181,23 +183,51 @@ class AccountMoveLine(models.Model):
         self.x4u_search_all = False
 
     @api.model
-    def _x4u_search_word(self, word):
-        """Spec §27: the domain of a line with the word in any column: entry number, reference, label,
-        account, counterpart, partner, journal, product, tax, analytic (Job Order), amount or date."""
-        account = expression.OR([[("account_id.name", "ilike", word)], [("account_id.code", "ilike", word)]])
-        domains = [
-            [(name, "ilike", word)]
-            for name in (
-                "move_name", "ref", "name", "partner_id.name", "partner_id.ref", "partner_id.vat", "journal_id.name",
-                "product_id.name", "product_id.default_code", "tax_ids.name", "tax_line_id.name", "analytic_distribution",
+    def _x4u_search_word(self, word, inside=False):
+        """Spec §27: the domain of a line with the word (or the whole sentence) in any column: entry number, reference,
+        label, account, counterpart, partner, journal, product, tax, analytic (Job Order), amount or date.
+
+        It is looked for at the start of a word: "at" is AT GENERATORS, not generATors. A word with a digit (an invoice
+        number) is found anywhere, and so is every word with `inside`."""
+        parts = word.split()
+        anywhere = inside or any(char.isdigit() for char in parts[0])
+        pattern = ("" if anywhere else "(^|[^[:alnum:]])") + "[[:space:]]+".join(map(re.escape, parts))
+        python = re.compile(("" if anywhere else r"(?<![^\W_])") + r"\s+".join(map(re.escape, parts)), re.IGNORECASE)
+
+        def ids(model, *names):
+            """The records of a small table (partners, accounts...) with the word in one of these fields."""
+            found = self.env[model].with_context(active_test=False).search(
+                expression.OR([[(name, "ilike", "%".join(parts))] for name in names])
             )
+            return found.filtered(lambda record: any(python.search(record[name] or "") for name in names)).ids
+
+        accounts = ids("account.account", "name", "code")
+        taxes = ids("account.tax", "name")
+        own = SQL(
+            "(SELECT id FROM account_move_line WHERE move_name ~* %(text)s OR ref ~* %(text)s OR name ~* %(text)s)",
+            text=pattern,
+        )
+        self.flush_model(["move_name", "ref", "name"])
+        domains = [
+            [("id", "in", own)],
+            [("account_id", "in", accounts)],
+            [("partner_id", "in", ids("res.partner", "name", "ref", "vat"))],
+            [("journal_id", "in", ids("account.journal", "name"))],
+            [("journal_id.code", "=ilike", word)],
+            [("product_id", "in", ids("product.product", "name", "default_code"))],
+            [("tax_ids", "in", taxes)],
+            [("tax_line_id", "in", taxes)],
+            [("matching_number", "=", word)],
         ]
-        domains += [account, [("journal_id.code", "=ilike", word)], [("matching_number", "=", word)]]
+        analytic = ids("account.analytic.account", "name", "code")
+        if analytic:
+            domains.append([("analytic_distribution", "in", analytic)])
         # The Counterpart column: an account on the other side of the same entry.
-        for side, other in ((">", "<"), ("<", ">")):
-            domains.append([
-                ("balance", side, 0), ("move_id.line_ids", "any", expression.AND([[("balance", other, 0)], account])),
-            ])
+        if accounts:
+            for side, other in ((">", "<"), ("<", ">")):
+                domains.append([
+                    ("balance", side, 0), ("move_id.line_ids", "any", [("balance", other, 0), ("account_id", "in", accounts)]),
+                ])
         try:
             amount = float(word.replace(",", ""))
         except ValueError:
@@ -217,11 +247,24 @@ class AccountMoveLine(models.Model):
 
     @api.model
     def _search_x4u_search_all(self, operator, value):
-        """Every word has to be in the line, each in any column: "acme 5,250" finds the line of 5,250 of Acme."""
+        """The most exact answer that finds something (the user, 2026-12-18):
+        1. the words together, as written: "at generators" is the company AT GENERATORS, not every generator;
+        2. every word in the line, each in any column: "acme 5,250" finds the line of 5,250 of Acme;
+        3. the same, with the words also inside other words."""
         if operator not in ("ilike", "like", "=", "=ilike", "not ilike", "!="):
             raise UserError(_("Type a word to search the General Ledger."))
         words = str(value or "").split()
-        domain = expression.AND([self._x4u_search_word(word) for word in words]) if words else expression.TRUE_DOMAIN
+        domain = expression.TRUE_DOMAIN
+        if words:
+            tries = [lambda: self._x4u_search_word(" ".join(words))] if len(words) > 1 else []
+            tries += [
+                lambda: expression.AND([self._x4u_search_word(word) for word in words]),
+                lambda: expression.AND([self._x4u_search_word(word, inside=True) for word in words]),
+            ]
+            for attempt in tries:
+                domain = attempt()
+                if self.search_count(domain, limit=1):
+                    break
         if operator in expression.NEGATIVE_TERM_OPERATORS:
             return [("id", "not in", self._search(domain))]
         return domain

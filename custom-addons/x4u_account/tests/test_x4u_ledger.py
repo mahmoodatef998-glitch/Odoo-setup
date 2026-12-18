@@ -118,6 +118,25 @@ class TestX4uLedger(TransactionCase):
         self.assertIn(petty_line, found(self.fuel.code), "counterpart")
         self.assertEqual(Line.search([("x4u_search_all", "not ilike", "zephyr"), ("move_id", "=", move.id)]), petty_line)
 
+        # The user, 2026-12-18: "at generators" brought every generator, because "at" is inside "generators".
+        short, other = self.env["res.partner"].create([{"name": "ZQ ZEPHYRZQTORS FZC"}, {"name": "ORANGE ZEPHYRZQTORS LLC"}])
+        both = self.move.copy({"date": fields.Date.today(), "ref": False})
+        first, second = both.line_ids
+        first.partner_id, second.partner_id = short, other
+        both.action_post()
+
+        def among(text):
+            return Line.search([("x4u_search_all", "ilike", text), ("move_id", "=", both.id)])
+
+        self.assertEqual(among("zq zephyrzqtors"), first, "the words together")
+        self.assertEqual(among("zq zeph"), first, "the start of the last word is enough")
+        self.assertEqual(among("zq"), first, "the start of a word, not the middle of one")
+        self.assertEqual(among("zephyrzqtors"), both.line_ids)
+        self.assertEqual(among("zqtors"), both.line_ids, "inside a word only when nothing starts with it")
+        self.assertEqual(among("llc orange"), second, "the words in another order")
+        self.assertEqual(found("7781"), move.line_ids, "a number is found inside a reference")
+        self.assertFalse(among("zq (.*"), "what is typed is not a pattern")
+
         # Only the General Ledger opens with it, as its first search field.
         ledger = self.env.ref("x4u_account.x4u_ledger_by_account_action")
         arch = Line.get_view(ledger.search_view_id.id, "search")["arch"]

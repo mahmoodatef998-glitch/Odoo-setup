@@ -493,6 +493,7 @@ Create Landed Costs ← تختار الاستلام (Receipt) ← Compute ← Va
 |---|---|---|
 | S1 | في Accounting › Reporting › Audit Reports › **General Ledger**: الكتابة في البحث و Enter بتدوّر في **All Fields**: رقم القيد، Reference، Label، الحساب (كود واسم)، Counterpart، الـ Partner (اسم / Ref / TRN)، الـ Journal، المنتج، الضريبة، الـ Analytic (Job Order)، Matching، المبلغ، والتاريخ (dd/mm/yyyy) | ✅ |
 | S2 | أكتر من كلمة: كل كلمة لازم تكون في السطر، كل واحدة في أي عمود (مثلاً "acme 5,250") | ✅ |
+| S4 | **بحث أدق** (المستخدم، 2026-12-18: "at generator" كان بيجيب كل الـ generators، لأن "at" جوه كلمة gener**at**ors). بقى بياخد أول محاولة بتلاقي نتيجة: 1) الكلام كامل زي ما اتكتب، 2) كل كلمة من أول الكلمة، 3) البحث القديم (جوه الكلمات). الكلمة اللي فيها رقم بتتلاقى في أي مكان | ✅ |
 | S3 | الـ General Ledger بس. باقي الـ Ledgers و Journal Items ببحث Odoo العادي. فلتر This Year لسه شغال مع البحث | ✅ |
 
 الكود: `AccountMoveLine.x4u_search_all` و view `view_account_move_line_filter_x4u_ledger`. الاختبار `test_x4u_ledger.test_search_all_fields`.
