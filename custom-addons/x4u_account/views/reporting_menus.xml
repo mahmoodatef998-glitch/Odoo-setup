@@ -70,6 +70,14 @@
         <field name="sequence">40</field>
     </record>
 
+    <!-- Spec §29: the two analyses open as a list too, to download them in PDF (the pivot gives Excel). -->
+    <record id="account.action_account_invoice_report_all" model="ir.actions.act_window">
+        <field name="view_mode">graph,pivot,list</field>
+    </record>
+    <record id="account_asset_management.action_account_asset_report" model="ir.actions.act_window">
+        <field name="view_mode">pivot,graph,list</field>
+    </record>
+
     <!-- Audit Reports -->
     <menuitem id="menu_x4u_audit_reports" name="Audit Reports" parent="account.menu_finance_reports"
               sequence="5" groups="account.group_account_user,account.group_account_manager"/>

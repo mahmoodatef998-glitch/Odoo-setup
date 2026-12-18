@@ -500,3 +500,22 @@ Create Landed Costs ← تختار الاستلام (Receipt) ← Compute ← Va
 
 ## 28. Excel تقرير Stock Value للمحاسب (v0.19، 2026-12-14) ✅
 التقرير كان بيفتح للمحاسب على الشاشة، و **Export Excel** بيقع برسالة صلاحيات على الـ Lots (صفحة Serials). بقى بيقرا اسم السيريال بس من غير صلاحية زيادة للدور. الاختبار `test_x4u_stock_value.test_accountant_exports_the_serials`.
+
+## 29. تحميل كل التقارير PDF أو Excel (v0.20، 2026-12-18) ✅
+المستخدم: "افتح موضوع التحميل دا لكل الريبورتات بردو بحيث اقدر احمله كملف علي الجهاز سواء PDF OR EXCEL".
+
+السبب: التقارير اللي بتفتح كقائمة (General Ledger، الـ Ledgers، الـ Due Lists ...) مالهاش PDF في Odoo، والـ Export بتاعه مقفول على المحاسب. ما فتحناش حق "Access to export feature" لأنه بيفتح تصدير كل قوايم السيستم.
+
+| # | البند | الحالة |
+|---|---|---|
+| D1 | زرار **Download** فوق القايمة: PDF أو Excel بنفس اللي على الشاشة (الفلتر والبحث، الـ Group By، الأعمدة الظاهرة، الترتيب). لو في سطور متعلّم عليها بينزّلها هي بس | ✅ |
+| D2 | قايمة متجمعة: كمان **PDF - Totals only** و **Excel - Totals only** (سطر لكل حساب / Partner) | ✅ |
+| D3 | فين: الـ Ledgers، Journal Items، الفواتير والـ Bills، المدفوعات، Due Lists، Customer / Vendor Balances، Bank Statements، الشيكات، Tax Details، Analytic، الأصول، Invoice Analysis (view القايمة)، MIS Budgets، Audit Trail، Order Profitability، Stock Value، وقوايم المخزن (Quants، Moves). مش في Contacts | ✅ |
+| D4 | الصلاحيات: أدوار المحاسبة لتقارير المحاسبة، والمخزن لتقارير المخزن. السيرفر بيراجع الموديل والدور، والبيانات بصلاحيات المستخدم نفسه | ✅ |
+| D5 | الـ PDF: A4 بالعرض، العنوان والفلتر ورأس الجدول في كل صفحة، رقم الصفحة وعدد السطور تحت، والإجمالي في الآخر. القايمة الطويلة بتتطبع على أجزاء وتتجمع في ملف واحد (9,090 سطر = 480 صفحة في 54 ثانية). الحد 20,000 سطر، وبعده Excel أو Totals only | ✅ |
+| D6 | الـ Excel: أرقام وتواريخ حقيقية، المجموعات بتتفتح وتتقفل، والنص اللي بيبدأ بـ "=" بيفضل نص | ✅ |
+| D7 | **Stock Value**: زرار Export PDF جنب Export Excel | ✅ |
+
+ملف الـ General Ledger فيه حركة الفترة بس. الرصيد الافتتاحي والرصيد الجاري في **General Ledger (Print)**.
+
+الكود: `models/x4u_list_download.py`، `controllers/x4u_list_download.py`، `report/list_download_templates.xml`، `static/src/list_download/`. الاختبار `tests/test_x4u_list_download.py`.

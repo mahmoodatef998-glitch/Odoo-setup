@@ -15,6 +15,8 @@ class TestX4uStockValue(TransactionCase):
     def setUpClass(cls):
         super().setUpClass()
         cls.company = cls.env.company
+        # Its receipts have no Delivery Note: that is x4u_purchase's test.
+        cls.company.x4u_receipt_dn_required = False
         cls.vendor = cls.env["res.partner"].create({"name": "X4U Test Stock Value Vendor"})
         engines = cls.env.ref("x4u_setup_base.categ_engines")
         alternators = cls.env.ref("x4u_setup_base.categ_alternators")
@@ -132,3 +134,16 @@ class TestX4uStockValue(TransactionCase):
         with zipfile.ZipFile(io.BytesIO(content)) as book:
             xml = b"".join(book.read(name) for name in book.namelist() if name.endswith(".xml"))
         self.assertIn(receipt.move_line_ids.lot_id.name.encode(), xml)
+
+    def test_accountant_exports_the_pdf(self):
+        """Spec §29: Stock Value in PDF, the same total as the screen."""
+        self._receive(self.engine, 1, 9000.0)
+        accountant = new_test_user(self.env, login="x4u_sv_pdf", groups="base.group_user,account.group_account_invoice")
+        wizard = self._report(user=accountant)
+        action = wizard.action_export_pdf()
+        self.assertEqual(action["report_type"], "qweb-pdf")
+        html = self.env["ir.actions.report"].with_user(accountant)._render_qweb_html(
+            action["report_name"], wizard.ids
+        )[0].decode()
+        self.assertIn("X4U Test SV Engine", html)
+        self.assertIn("{:,.2f}".format(sum(wizard.line_ids.mapped("value"))), html)

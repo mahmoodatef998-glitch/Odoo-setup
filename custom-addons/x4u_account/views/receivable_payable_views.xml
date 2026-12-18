@@ -63,7 +63,7 @@
         <field name="res_model">res.partner</field>
         <field name="view_mode">list,form</field>
         <field name="domain">[('credit', '>', 0)]</field>
-        <field name="context">{'res_partner_search_mode': 'customer', 'create': False}</field>
+        <field name="context">{'res_partner_search_mode': 'customer', 'create': False, 'x4u_download': True}</field>
         <field name="view_ids" eval="[Command.clear(),
             Command.create({'view_mode': 'list', 'view_id': ref('x4u_partner_balance_view_list')})]"/>
         <field name="help" type="html">
@@ -77,7 +77,7 @@
         <field name="res_model">res.partner</field>
         <field name="view_mode">list,form</field>
         <field name="domain">[('debit', '>', 0)]</field>
-        <field name="context">{'res_partner_search_mode': 'supplier', 'create': False}</field>
+        <field name="context">{'res_partner_search_mode': 'supplier', 'create': False, 'x4u_download': True}</field>
         <field name="view_ids" eval="[Command.clear(),
             Command.create({'view_mode': 'list', 'view_id': ref('x4u_partner_balance_view_list')})]"/>
         <field name="help" type="html">

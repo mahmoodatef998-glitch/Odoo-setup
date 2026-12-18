@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Spec §29: a list in PDF, A4 across: its title and filters, the header on every page, the groups with
+     their totals. Tables only: wkhtmltopdf. -->
+<odoo>
+    <record id="paperformat_x4u_list" model="report.paperformat">
+        <field name="name">4U List (A4 Landscape)</field>
+        <field name="format">A4</field>
+        <field name="orientation">Landscape</field>
+        <field name="margin_top">22</field>
+        <field name="margin_bottom">14</field>
+        <field name="margin_left">10</field>
+        <field name="margin_right">10</field>
+        <field name="header_line" eval="False"/>
+        <field name="header_spacing">5</field>
+        <field name="dpi">90</field>
+    </record>
+
+    <!-- In the page, not in the assets: wkhtmltopdf reads Odoo's whole style sheet again for the header of
+         every page, minutes for a year of entries. -->
+    <template id="x4u_list_style">
+        <style>
+            .o_x4u_list, .o_x4u_list_head { width: 100%; border-collapse: collapse; color: #222; font-family: Roboto, "DejaVu Sans", sans-serif; }
+            .o_x4u_list_head { font-size: 12px; }
+            .o_x4u_list_head b { font-size: 17px; }
+            .o_x4u_list_head td { padding: 1px 0; vertical-align: bottom; border: 0; }
+            .o_x4u_muted { color: #555; font-size: 11px; }
+            .o_x4u_num { text-align: right !important; white-space: nowrap; }
+            .o_x4u_date { white-space: nowrap; }
+            .o_x4u_list { font-size: 11px; }
+            .o_x4u_list thead { display: table-header-group; }
+            .o_x4u_list tr { page-break-inside: avoid; }
+            .o_x4u_list th { background-color: #FFDE59; border: 1px solid #bbb; padding: 4px; text-align: left; vertical-align: bottom; }
+            .o_x4u_list td { border: 1px solid #ddd; padding: 3px 4px; vertical-align: top; }
+            .o_x4u_list .o_x4u_group td { font-weight: bold; background-color: #ededed; }
+            .o_x4u_list .o_x4u_group_sub td { background-color: #f7f7f7; }
+            .o_x4u_list .o_x4u_total td { font-weight: bold; border-top: 2px solid #222; }
+            .o_x4u_list_wide { font-size: 9px; }
+            .o_x4u_list_next { margin-top: 18px; page-break-inside: avoid; }
+        </style>
+    </template>
+
+    <template id="x4u_list_head">
+        <table class="o_x4u_list_head">
+            <tr>
+                <td><b dir="auto" t-out="table['title']"/></td>
+                <td class="o_x4u_num" dir="auto" t-out="table['company'].name"/>
+            </tr>
+            <tr>
+                <td class="o_x4u_muted" dir="auto" t-out="' | '.join(table['filters'])"/>
+                <td class="o_x4u_num o_x4u_muted">Printed on <t t-out="table['printed_on']"/></td>
+            </tr>
+        </table>
+    </template>
+
+    <template id="x4u_list_table">
+        <table t-attf-class="o_x4u_list #{'o_x4u_list_wide' if len(table['columns']) &gt; 9 else ''}">
+            <thead>
+                <tr>
+                    <th t-foreach="table['columns']" t-as="column" t-att-class="'o_x4u_num' if column['number'] else None"
+                        t-att-style="table.get('widths') and 'width: ' + table['widths'][column_index]" t-out="column['label']"/>
+                </tr>
+            </thead>
+            <tbody>
+                <t t-foreach="table['rows']" t-as="row">
+                    <tr t-if="row['line']">
+                        <t t-foreach="row['cells']" t-as="cell">
+                            <td t-if="table['columns'][cell_index]['number']" class="o_x4u_num" t-out="cell['text']"/>
+                            <td t-elif="cell['value'] is not None" class="o_x4u_date" t-out="cell['text']"/>
+                            <!-- 4U-BILL-2026-0051 stays on one line. -->
+                            <td t-else="" dir="auto" t-att-class="'o_x4u_date' if ' ' not in cell['text'] and len(cell['text']) &lt; 25 else None" t-out="cell['text']"/>
+                        </t>
+                    </tr>
+                    <tr t-else="" t-attf-class="o_x4u_group #{'o_x4u_group_sub' if row['level'] else ''}">
+                        <td t-att-colspan="table['lead']" t-attf-style="padding-left: #{4 + 12 * row['level']}px">
+                            <span dir="auto" t-out="row['label']"/> (<t t-out="row['count']"/>)
+                        </td>
+                        <td t-foreach="row['cells'][table['lead']:]" t-as="cell" class="o_x4u_num" t-out="cell['text']"/>
+                    </tr>
+                </t>
+                <tr t-if="table.get('last', True) and any(column['sum'] for column in table['columns'])" class="o_x4u_total">
+                    <td t-att-colspan="table['lead']">Total</td>
+                    <td t-foreach="table['total'][table['lead']:]" t-as="cell" class="o_x4u_num" t-out="cell['text']"/>
+                </tr>
+            </tbody>
+        </table>
+    </template>
+
+    <!-- A part of the list, and its header: complete pages, without Odoo's assets. -->
+    <template id="x4u_list_document">
+        <html>
+            <head><meta charset="utf-8"/><t t-call="x4u_account.x4u_list_style"/></head>
+            <body style="margin: 0"><t t-call="x4u_account.x4u_list_table"/></body>
+        </html>
+    </template>
+
+    <template id="x4u_list_document_head">
+        <html>
+            <head><meta charset="utf-8"/><t t-call="x4u_account.x4u_list_style"/></head>
+            <body style="margin: 0"><t t-call="x4u_account.x4u_list_head"/></body>
+        </html>
+    </template>
+
+    <template id="x4u_stock_value_report">
+        <t t-call="web.html_container">
+            <t t-foreach="tables" t-as="table">
+                <t t-set="wizard" t-value="table['wizard']"/>
+                <div class="header">
+                    <t t-call="x4u_account.x4u_list_style"/>
+                    <t t-call="x4u_account.x4u_list_head"/>
+                </div>
+                <div class="article">
+                    <t t-call="x4u_account.x4u_list_style"/>
+                    <t t-call="x4u_account.x4u_list_table"/>
+                    <table class="o_x4u_list o_x4u_list_next">
+                        <thead>
+                            <tr>
+                                <th>Account</th>
+                                <th class="o_x4u_num">Stock Value</th>
+                                <th class="o_x4u_num">Book Balance</th>
+                                <th class="o_x4u_num">Difference</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- sudo: the Storekeeper sees the accounts of the report, as in its Excel. -->
+                            <tr t-foreach="wizard.account_ids.sudo()" t-as="account">
+                                <td t-out="account.account_id.display_name or '(no stock account)'"/>
+                                <td class="o_x4u_num"><span t-field="account.stock_value"/></td>
+                                <td class="o_x4u_num"><span t-field="account.book_balance"/></td>
+                                <td class="o_x4u_num"><span t-field="account.difference"/></td>
+                            </tr>
+                            <tr class="o_x4u_total">
+                                <td>Total</td>
+                                <td class="o_x4u_num"><span t-field="wizard.total_value"/></td>
+                                <td class="o_x4u_num"><span t-field="wizard.book_balance"/></td>
+                                <td class="o_x4u_num"><span t-field="wizard.difference"/></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="footer">
+                    <t t-call="x4u_account.x4u_list_style"/>
+                    <div class="o_x4u_num o_x4u_muted">Page <span class="page"/> of <span class="topage"/></div>
+                </div>
+            </t>
+        </t>
+    </template>
+
+    <record id="action_report_x4u_list" model="ir.actions.report">
+        <field name="name">List (PDF)</field>
+        <field name="model">x4u.list.download</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">x4u_account.x4u_list_document</field>
+        <field name="paperformat_id" ref="paperformat_x4u_list"/>
+    </record>
+
+    <record id="action_report_x4u_stock_value_pdf" model="ir.actions.report">
+        <field name="name">Stock Value</field>
+        <field name="model">x4u.stock.value</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">x4u_account.x4u_stock_value_report</field>
+        <field name="print_report_name">'Stock Value %s' % object.date</field>
+        <field name="paperformat_id" ref="paperformat_x4u_list"/>
+    </record>
+</odoo>

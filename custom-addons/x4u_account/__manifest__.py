@@ -4,7 +4,7 @@
     "name": "4U Accounting",
     "summary": "Accounting the 4U way: menus, PDC cheques to vendors, equity accounts, Petty Cash, "
     "Receivables & Payables (due lists, aging, statements) and safe automatic reconciliation",
-    "version": "18.0.1.23.0",
+    "version": "18.0.1.24.0",
     "category": "Accounting/Accounting",
     # AGPL-3 because it depends on account_asset_management (AGPL-3).
     "license": "AGPL-3",
@@ -74,9 +74,15 @@
         "wizard/x4u_stock_value_views.xml",
         # Spec §26 T1: "Tax Invoice" / "Tax Credit Note" on the print of a VAT registered company.
         "report/account_invoice_templates.xml",
+        # Spec §29: every list that is a report, in PDF or Excel.
+        "report/list_download_templates.xml",
     ],
     "assets": {
-        "web.assets_backend": ["x4u_account/static/src/js/report_drilldown.esm.js"],
+        "web.assets_backend": [
+            "x4u_account/static/src/js/report_drilldown.esm.js",
+            "x4u_account/static/src/list_download/list_download.esm.js",
+            "x4u_account/static/src/list_download/list_download.xml",
+        ],
     },
     "post_init_hook": "post_init_hook",
     "uninstall_hook": "uninstall_hook",

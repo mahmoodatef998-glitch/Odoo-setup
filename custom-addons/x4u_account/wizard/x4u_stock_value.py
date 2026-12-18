@@ -163,6 +163,12 @@ class X4uStockValue(models.TransientModel):
             "context": {"group_by": ["categ_id"], "create": False, "edit": False, "delete": False},
         }
 
+    def action_export_pdf(self):
+        """Spec §29."""
+        if not self.computed:
+            self._x4u_compute()
+        return self.env.ref("x4u_account.action_report_x4u_stock_value_pdf").report_action(self)
+
     def action_export_xlsx(self):
         if not self.computed:
             self._x4u_compute()

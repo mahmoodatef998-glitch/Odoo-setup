@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="x4u_account.ListDownload">
+        <Dropdown>
+            <button type="button" class="btn btn-secondary o_x4u_list_download" title="Download what is on the screen">
+                <i class="fa fa-download me-1"/>Download
+            </button>
+            <t t-set-slot="content">
+                <DropdownItem onSelected="() => this.onDownload('pdf', false)">
+                    <i class="fa fa-fw fa-file-pdf-o me-1"/>PDF
+                </DropdownItem>
+                <DropdownItem onSelected="() => this.onDownload('xlsx', false)">
+                    <i class="fa fa-fw fa-file-excel-o me-1"/>Excel
+                </DropdownItem>
+                <t t-if="props.grouped">
+                    <div role="separator" class="dropdown-divider"/>
+                    <DropdownItem onSelected="() => this.onDownload('pdf', true)">
+                        <i class="fa fa-fw fa-file-pdf-o me-1"/>PDF - Totals only
+                    </DropdownItem>
+                    <DropdownItem onSelected="() => this.onDownload('xlsx', true)">
+                        <i class="fa fa-fw fa-file-excel-o me-1"/>Excel - Totals only
+                    </DropdownItem>
+                </t>
+            </t>
+        </Dropdown>
+    </t>
+
+    <t t-name="x4u_account.ListView.Download" t-inherit="web.ListView" t-inherit-mode="extension">
+        <xpath expr="//t[@t-set-slot='control-panel-always-buttons']" position="inside">
+            <t t-if="x4uDownload and !model.useSampleModel" t-component="x4uDownload"
+               grouped="model.root.isGrouped" getParams.bind="x4uDownloadParams"/>
+        </xpath>
+    </t>
+</templates>
