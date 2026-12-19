@@ -3,7 +3,7 @@
     <t t-name="x4u_account.ListDownload">
         <Dropdown>
             <button type="button" class="btn btn-secondary o_x4u_list_download" title="Download what is on the screen">
-                <i class="fa fa-download me-1"/>Download
+                <i class="fa fa-download me-1"/>Download<t t-if="props.count"> (<t t-esc="props.count"/>)</t>
             </button>
             <t t-set-slot="content">
                 <DropdownItem onSelected="() => this.onDownload('pdf', false)">
@@ -28,7 +28,21 @@
     <t t-name="x4u_account.ListView.Download" t-inherit="web.ListView" t-inherit-mode="extension">
         <xpath expr="//t[@t-set-slot='control-panel-always-buttons']" position="inside">
             <t t-if="x4uDownload and !model.useSampleModel" t-component="x4uDownload"
-               grouped="model.root.isGrouped" getParams.bind="x4uDownloadParams"/>
+               grouped="model.root.isGrouped" count="x4uTickedCount" getParams.bind="x4uDownloadParams"/>
+        </xpath>
+    </t>
+
+    <t t-name="x4u_account.GroupCheckbox">
+        <span class="o_x4u_group_select d-inline-flex me-2" t-on-click.stop="">
+            <input type="checkbox" class="form-check-input mt-0" t-ref="input" t-att-disabled="props.disabled"
+                   title="Select all its lines" aria-label="Select all its lines" t-on-change="() => props.onChange()"/>
+        </span>
+    </t>
+
+    <t t-name="x4u_account.GroupRow.Select" t-inherit="web.ListRenderer.GroupRow" t-inherit-mode="extension">
+        <xpath expr="//th/div/span[1]" position="before">
+            <t t-if="x4uGroupCheckbox and hasSelectors" t-component="x4uGroupCheckbox" state="x4uGroupState(group)"
+               disabled="!canSelectRecord" onChange="() => this.x4uToggleGroup(group)"/>
         </xpath>
     </t>
 </templates>

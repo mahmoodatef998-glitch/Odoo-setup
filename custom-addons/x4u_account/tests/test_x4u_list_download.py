@@ -84,6 +84,18 @@ class TestX4uListDownload(HttpCase):
         self.assertEqual(table["count"], 1)
         self.assertEqual(table["rows"][0]["cells"][0]["text"], "05/11/2026")
 
+    def test_selected_groups(self):
+        """Spec §29 D8: the box of a group sends its domain, without the lines unticked one by one."""
+        account, other = self.moves.line_ids.account_id
+        out = self.moves[0].line_ids.filtered(lambda line: line.account_id == account)
+        whole = [("move_id", "in", self.moves.ids)]
+        table = self._table(domain=[
+            "|", "&", "&", *whole, ("account_id", "=", account.id), ("id", "not in", out.ids),
+            "&", *whole, ("account_id", "=", other.id),
+        ])
+        self.assertEqual(table["count"], 5)
+        self.assertEqual([row["count"] for row in table["rows"] if not row["line"]], [2, 3])
+
     def test_rights(self):
         Download = self.env["x4u.list.download"]
         with self.assertRaises(AccessError):

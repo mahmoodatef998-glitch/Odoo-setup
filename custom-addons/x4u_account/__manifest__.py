@@ -4,7 +4,7 @@
     "name": "4U Accounting",
     "summary": "Accounting the 4U way: menus, PDC cheques to vendors, equity accounts, Petty Cash, "
     "Receivables & Payables (due lists, aging, statements) and safe automatic reconciliation",
-    "version": "18.0.1.24.0",
+    "version": "18.0.1.25.0",
     "category": "Accounting/Accounting",
     # AGPL-3 because it depends on account_asset_management (AGPL-3).
     "license": "AGPL-3",
@@ -80,6 +80,7 @@
     "assets": {
         "web.assets_backend": [
             "x4u_account/static/src/js/report_drilldown.esm.js",
+            "x4u_account/static/src/list_download/group_select.esm.js",
             "x4u_account/static/src/list_download/list_download.esm.js",
             "x4u_account/static/src/list_download/list_download.xml",
         ],
