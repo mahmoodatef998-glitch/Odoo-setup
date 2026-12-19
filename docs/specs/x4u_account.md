@@ -520,3 +520,16 @@ Create Landed Costs ← تختار الاستلام (Receipt) ← Compute ← Va
 ملف الـ General Ledger فيه حركة الفترة بس. الرصيد الافتتاحي والرصيد الجاري في **General Ledger (Print)**.
 
 الكود: `models/x4u_list_download.py`، `controllers/x4u_list_download.py`، `report/list_download_templates.xml`، `static/src/list_download/`. الاختبار `tests/test_x4u_list_download.py`.
+
+## 30. أزرار وتواريخ فوق الـ Ledgers، وأسماء تانية للعميل والمورد (v0.22، 2026-12-19)
+فريق الحسابات: "عاوزين يحددوا تاريخ من فترة كذا لكذا ... مش عاوزين كل القيود". والمستخدم: فلتر الـ Partner بالاسم اللي في Focus مابيجيبش حاجة.
+
+| # | البند | الحالة |
+|---|---|---|
+| B1 | فوق الـ **General Ledger**: أزرار **All / Customers / Suppliers / Bank & Cash / Stock**، تختار قبل البحث. Customers و Suppliers هما حسابات الـ Customer / Vendor Ledger (مع المقدمات)، فجنب البنك أو المخزون من القيد مش بيظهر. Bank & Cash = حسابات البنك والكاش، Stock = 134xxx | ✅ |
+| B2 | Customers و Suppliers بيفتحوا سطر لكل Partner، لو المستخدم مش عامل Group By بنفسه | ✅ |
+| B3 | البحث في All Fields بيدوّر جوه الجزء المختار (المحاولات بتاعة §27 S4 كمان) | ✅ |
+| B4 | **From / To** فوق الـ General و Customer و Vendor و Partner Ledger: القايمة والإجماليات و Download بيتغيروا على طول. بيشيل This Year، و Clear dates بيرجّعه. الإجمالي ساعتها حركة الفترة، مش الرصيد | ✅ |
+| B5 | **Other Names** على العميل والمورد (مفصولة بفاصلة): أي اسم منهم بيجيبه في كل بحث عن Partner وفي All Fields. المستندات بتفضل بالاسم الأصلي | ✅ |
+
+الكود: `account.move.line.x4u_ledger_part`، `res.partner.x4u_other_names`، `static/src/ledger_bar/`. الاختبار `tests/test_x4u_ledger_bar.py`.

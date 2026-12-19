@@ -13,6 +13,14 @@ def clean_trn(vat):
 
 class ResPartner(models.Model):
     _inherit = "res.partner"
+    # Every place that looks for a customer or vendor by name also looks in its other names.
+    _rec_names_search = ["complete_name", "email", "ref", "vat", "company_registry", "x4u_other_names"]
+
+    x4u_other_names = fields.Char(
+        string="Other Names", tracking=True,
+        help="What this customer or vendor is also called (in Focus, on the bank statement, its short name), separated "
+        "by commas. Searching any of them finds it (spec §30).",
+    )
 
     x4u_vat_registered = fields.Boolean(
         string="VAT Registered (UAE)", compute="_compute_x4u_vat_registered", store=True, readonly=False,

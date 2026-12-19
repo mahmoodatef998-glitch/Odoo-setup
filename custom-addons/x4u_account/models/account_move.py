@@ -162,6 +162,11 @@ class AccountMoveLine(models.Model):
         string="All Fields", compute="_compute_x4u_search_all", search="_search_x4u_search_all",
         help="The search box of the General Ledger: each word is looked for in every column (spec §27).",
     )
+    x4u_ledger_part = fields.Selection(
+        [("customers", "Customers"), ("suppliers", "Suppliers"), ("bank", "Bank & Cash"), ("stock", "Stock")],
+        string="Ledger Part", compute="_compute_x4u_ledger_part", search="_search_x4u_ledger_part",
+        help="The buttons above the General Ledger (spec §30).",
+    )
     x4u_cogs_sale_line_id = fields.Many2one(
         "sale.order.line", string="Cost of Sales For", copy=False, index="btree_not_null", readonly=True,
         help="Cost of sales posted when the delivery came after the invoice (spec §9 S6).",
@@ -178,6 +183,27 @@ class AccountMoveLine(models.Model):
                 if product.landed_cost_ok and product.type == "service":
                     vals["is_landed_costs_line"] = True
         return super().create(vals_list)
+
+    def _compute_x4u_ledger_part(self):
+        self.x4u_ledger_part = False
+
+    @api.model
+    def _search_x4u_ledger_part(self, operator, value):
+        """Spec §30: the lines of a part of the ledger. Customers and Suppliers are the accounts of their ledgers, so
+        the bank's side of a payment and the stock's side of a bill stay out."""
+        parts = {
+            "customers": ["|", ("account_id.account_type", "=", "asset_receivable"),
+                          ("account_id.x4u_partner_advance", "=", "customer")],
+            "suppliers": ["|", ("account_id.account_type", "=", "liability_payable"),
+                          ("account_id.x4u_partner_advance", "=", "vendor")],
+            "bank": [("account_id.account_type", "=", "asset_cash")],
+            # INVENTORY in the account tree (focus_chart.py).
+            "stock": [("account_id.code", "=like", "134%")],
+        }
+        values = [value] if isinstance(value, str) else value
+        if operator not in ("=", "in") or not values or any(part not in parts for part in values):
+            raise UserError(_("Choose Customers, Suppliers, Bank & Cash or Stock."))
+        return expression.OR([parts[part] for part in values])
 
     def _compute_x4u_search_all(self):
         self.x4u_search_all = False
@@ -211,7 +237,7 @@ class AccountMoveLine(models.Model):
         domains = [
             [("id", "in", own)],
             [("account_id", "in", accounts)],
-            [("partner_id", "in", ids("res.partner", "name", "ref", "vat"))],
+            [("partner_id", "in", ids("res.partner", "name", "ref", "vat", "x4u_other_names"))],
             [("journal_id", "in", ids("account.journal", "name"))],
             [("journal_id.code", "=ilike", word)],
             [("product_id", "in", ids("product.product", "name", "default_code"))],
@@ -250,11 +276,14 @@ class AccountMoveLine(models.Model):
         """The most exact answer that finds something (the user, 2026-12-18):
         1. the words together, as written: "at generators" is the company AT GENERATORS, not every generator;
         2. every word in the line, each in any column: "acme 5,250" finds the line of 5,250 of Acme;
-        3. the same, with the words also inside other words."""
+        3. the same, with the words also inside other words.
+        With a button above the ledger (Customers, Stock...) the answer must be in that part (spec §30)."""
         if operator not in ("ilike", "like", "=", "=ilike", "not ilike", "!="):
             raise UserError(_("Type a word to search the General Ledger."))
         words = str(value or "").split()
         domain = expression.TRUE_DOMAIN
+        part = self.env.context.get("x4u_ledger_part")
+        inside_part = [("x4u_ledger_part", "=", part)] if part else expression.TRUE_DOMAIN
         if words:
             tries = [lambda: self._x4u_search_word(" ".join(words))] if len(words) > 1 else []
             tries += [
@@ -263,7 +292,7 @@ class AccountMoveLine(models.Model):
             ]
             for attempt in tries:
                 domain = attempt()
-                if self.search_count(domain, limit=1):
+                if self.search_count(expression.AND([inside_part, domain]), limit=1):
                     break
         if operator in expression.NEGATIVE_TERM_OPERATORS:
             return [("id", "not in", self._search(domain))]

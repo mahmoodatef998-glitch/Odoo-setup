@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="x4u_account.LedgerBar">
+        <div class="o_x4u_ledger_bar d-flex flex-wrap align-items-center gap-3 px-3 py-2 border-bottom bg-view d-print-none">
+            <div t-if="parts.length" class="btn-group" role="group" aria-label="Look in">
+                <button type="button" class="btn btn-secondary" t-att-class="{active: allParts}"
+                        t-att-aria-pressed="allParts" t-on-click="() => this.setPart(null)">All</button>
+                <button t-foreach="parts" t-as="part" t-key="part.name" type="button" class="btn btn-secondary"
+                        t-att-class="{active: part.isActive}" t-att-aria-pressed="part.isActive"
+                        t-on-click="() => this.setPart(part)" t-esc="part.label"/>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <label for="x4u_date_from" class="mb-0">From</label>
+                <span class="o_x4u_date_from"><DateTimeInput id="'x4u_date_from'" type="'date'" value="dates.from"
+                      format="dateFormat" placeholder="'dd/mm/yyyy'" onApply="(date) => this.setDates({from: date})"/></span>
+                <label for="x4u_date_to" class="mb-0">To</label>
+                <span class="o_x4u_date_to"><DateTimeInput id="'x4u_date_to'" type="'date'" value="dates.to"
+                      format="dateFormat" placeholder="'dd/mm/yyyy'" onApply="(date) => this.setDates({to: date})"/></span>
+                <button t-if="dates.from or dates.to" type="button" class="btn btn-link p-0"
+                        t-on-click="() => this.setDates({from: false, to: false})">Clear dates</button>
+            </div>
+        </div>
+    </t>
+
+    <t t-name="x4u_account.Layout.LedgerBar" t-inherit="web.Layout" t-inherit-mode="extension">
+        <xpath expr="//div[@t-ref='content']" position="before">
+            <t t-slot="x4u-ledger-bar"/>
+        </xpath>
+    </t>
+
+    <t t-name="x4u_account.ListView.LedgerBar" t-inherit="web.ListView" t-inherit-mode="extension">
+        <xpath expr="//Layout/t[@t-set-slot='layout-buttons']" position="before">
+            <t t-set-slot="x4u-ledger-bar">
+                <t t-if="x4uLedgerBar" t-component="x4uLedgerBar"/>
+            </t>
+        </xpath>
+    </t>
+</templates>

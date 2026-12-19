@@ -96,7 +96,7 @@
         <!-- With the advances not invoiced yet (Advances from Customers / to Suppliers). -->
         <field name="domain">['|', ('account_id.account_type', '=', 'asset_receivable'), ('account_id.x4u_partner_advance', '=', 'customer'),
             ('parent_state', '=', 'posted')]</field>
-        <field name="context">{'group_by': ['partner_id'], 'create': False}</field>
+        <field name="context">{'group_by': ['partner_id'], 'create': False, 'x4u_ledger_bar': True}</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">No customer entries yet</p>
             <p>A line per customer with its balance; click it for its invoices and payments.</p>
@@ -110,7 +110,7 @@
         <!-- With the advances not invoiced yet (Advances from Customers / to Suppliers). -->
         <field name="domain">['|', ('account_id.account_type', '=', 'liability_payable'), ('account_id.x4u_partner_advance', '=', 'vendor'),
             ('parent_state', '=', 'posted')]</field>
-        <field name="context">{'group_by': ['partner_id'], 'create': False}</field>
+        <field name="context">{'group_by': ['partner_id'], 'create': False, 'x4u_ledger_bar': True}</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">No vendor entries yet</p>
             <p>A line per vendor with its balance; click it for its bills and payments.</p>
@@ -124,7 +124,8 @@
         <field name="view_id" ref="account.view_move_line_tree"/>
         <field name="domain">[('parent_state', '=', 'posted')]</field>
         <!-- The current year: an income or expense account is read by year (2026-11-27). -->
-        <field name="context">{'group_by': ['account_id'], 'create': False, 'search_default_x4u_this_year': 1}</field>
+        <field name="context">{'group_by': ['account_id'], 'create': False, 'search_default_x4u_this_year': 1,
+            'x4u_ledger_bar': True}</field>
         <!-- search_view_id: set below, with its All Fields search (spec §27). -->
     </record>
 
@@ -138,7 +139,7 @@
         <field name="view_id" ref="account.view_move_line_tree"/>
         <field name="domain">['|', ('account_id.account_type', 'in', ('asset_receivable', 'liability_payable')),
             ('account_id.x4u_partner_advance', '!=', False), ('parent_state', '=', 'posted')]</field>
-        <field name="context">{'group_by': ['partner_id'], 'create': False}</field>
+        <field name="context">{'group_by': ['partner_id'], 'create': False, 'x4u_ledger_bar': True}</field>
     </record>
 
     <record id="view_account_move_line_filter_x4u_year" model="ir.ui.view">
@@ -165,6 +166,18 @@
         <field name="arch" type="xml">
             <xpath expr="//search/field[1]" position="before">
                 <field name="x4u_search_all" string="All Fields"/>
+            </xpath>
+            <!-- Spec §30: the buttons above the ledger, chosen before searching. -->
+            <xpath expr="//filter[@name='unposted']" position="before">
+                <filter string="Customers" name="x4u_customers" domain="[('x4u_ledger_part', '=', 'customers')]"
+                        context="{'x4u_ledger_part': 'customers'}"/>
+                <filter string="Suppliers" name="x4u_suppliers" domain="[('x4u_ledger_part', '=', 'suppliers')]"
+                        context="{'x4u_ledger_part': 'suppliers'}"/>
+                <filter string="Bank &amp; Cash" name="x4u_bank" domain="[('x4u_ledger_part', '=', 'bank')]"
+                        context="{'x4u_ledger_part': 'bank'}"/>
+                <filter string="Stock" name="x4u_stock" domain="[('x4u_ledger_part', '=', 'stock')]"
+                        context="{'x4u_ledger_part': 'stock'}"/>
+                <separator/>
             </xpath>
         </field>
     </record>

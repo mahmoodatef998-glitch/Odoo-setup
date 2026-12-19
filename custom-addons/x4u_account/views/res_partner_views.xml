@@ -12,6 +12,7 @@
             </xpath>
             <xpath expr="//sheet//group//field[@name='vat']" position="after">
                 <field name="x4u_vat_registered" readonly="parent_id"/>
+                <field name="x4u_other_names" placeholder="e.g. ACME TRADING, ACME UAE"/>
             </xpath>
         </field>
     </record>
