@@ -6,7 +6,7 @@ import {Layout} from "@web/search/layout";
 import {ListController} from "@web/views/list/list_controller";
 import {deserializeDate, formatDate, serializeDate} from "@web/core/l10n/dates";
 import {patch} from "@web/core/utils/patch";
-import {useBus} from "@web/core/utils/hooks";
+import {useBus, useService} from "@web/core/utils/hooks";
 
 /** Always day first, as on the Excel, the PDF and in the UAE: 10/11 is 10 November, also for a US English login. */
 const DATE_FORMAT = "dd/MM/yyyy";
@@ -22,9 +22,11 @@ const PART_NAMES = PARTS.map((part) => part.name);
 export class X4uLedgerBar extends Component {
     static template = "x4u_account.LedgerBar";
     static components = {DateTimeInput};
-    static props = {};
+    static props = {getParams: Function, statement: Boolean};
 
     setup() {
+        this.orm = useService("orm");
+        this.action = useService("action");
         this.searchModel = this.env.searchModel;
         this.dateFormat = DATE_FORMAT;
         useBus(this.searchModel, "update", () => this.render());
@@ -131,6 +133,32 @@ export class X4uLedgerBar extends Component {
         });
     }
 
+    // ---- the statement of account (spec §31)
+
+    /** In the General Ledger, only where the lines are the customers' or the suppliers'. */
+    get statementSide() {
+        const part = this.parts.find((found) => found.isActive);
+        return {x4u_customers: "customer", x4u_suppliers: "supplier"}[part?.name] || "";
+    }
+
+    get hasStatement() {
+        return this.props.statement && (!this.parts.length || Boolean(this.statementSide));
+    }
+
+    /** For the customers ticked, or all those on the screen. */
+    async openStatement() {
+        const {domain, ids} = await this.props.getParams();
+        const {from, to} = this.dates;
+        const params = {
+            domain,
+            ids,
+            side: this.statementSide,
+            date_from: from && serializeDate(from),
+            date_to: to && serializeDate(to),
+        };
+        this.action.doAction(await this.orm.call("x4u.statement", "x4u_open", [params]));
+    }
+
     /** Several changes of the search, and one reload. */
     change(action) {
         const model = this.searchModel;
@@ -150,6 +178,20 @@ patch(ListController.prototype, {
         const {resModel, context} = this.props;
         const ledger = resModel === "account.move.line" && context.x4u_ledger_bar && !this.env.inDialog;
         this.x4uLedgerBar = ledger ? X4uLedgerBar : null;
+        this.x4uStatement = Boolean(context.x4u_statement);
+    },
+
+    /** Spec §31: a click anywhere on a line of a ledger opens its invoice, payment or entry. */
+    async openRecord(record) {
+        if (!this.x4uLedgerBar) {
+            return super.openRecord(...arguments);
+        }
+        return this.actionService.doActionButton({
+            type: "object",
+            name: "action_open_business_doc",
+            resModel: record.resModel,
+            resId: record.resId,
+        });
     },
 });
 

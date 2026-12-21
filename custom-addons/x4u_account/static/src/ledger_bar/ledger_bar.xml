@@ -19,6 +19,8 @@
                 <button t-if="dates.from or dates.to" type="button" class="btn btn-link p-0"
                         t-on-click="() => this.setDates({from: false, to: false})">Clear dates</button>
             </div>
+            <button t-if="hasStatement" type="button" class="btn btn-secondary" t-on-click="() => this.openStatement()"
+                    title="The statement to send, for the names on the screen or the ones ticked">Statement of Account</button>
         </div>
     </t>
 
@@ -31,7 +33,8 @@
     <t t-name="x4u_account.ListView.LedgerBar" t-inherit="web.ListView" t-inherit-mode="extension">
         <xpath expr="//Layout/t[@t-set-slot='layout-buttons']" position="before">
             <t t-set-slot="x4u-ledger-bar">
-                <t t-if="x4uLedgerBar" t-component="x4uLedgerBar"/>
+                <t t-if="x4uLedgerBar" t-component="x4uLedgerBar" getParams.bind="x4uDownloadParams"
+                   statement="x4uStatement"/>
             </t>
         </xpath>
     </t>

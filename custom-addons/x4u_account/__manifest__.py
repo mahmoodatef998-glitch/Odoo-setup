@@ -4,7 +4,7 @@
     "name": "4U Accounting",
     "summary": "Accounting the 4U way: menus, PDC cheques to vendors, equity accounts, Petty Cash, "
     "Receivables & Payables (due lists, aging, statements) and safe automatic reconciliation",
-    "version": "18.0.1.26.0",
+    "version": "18.0.1.27.0",
     "category": "Accounting/Accounting",
     # AGPL-3 because it depends on account_asset_management (AGPL-3).
     "license": "AGPL-3",
@@ -76,6 +76,10 @@
         "report/account_invoice_templates.xml",
         # Spec §29: every list that is a report, in PDF or Excel.
         "report/list_download_templates.xml",
+        # Spec §31: the statement of account, and the items sold and bought.
+        "wizard/x4u_statement_views.xml",
+        "report/x4u_statement_templates.xml",
+        "views/invoice_item_views.xml",
     ],
     "assets": {
         "web.assets_backend": [

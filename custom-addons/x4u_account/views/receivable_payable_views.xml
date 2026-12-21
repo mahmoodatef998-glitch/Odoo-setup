@@ -68,7 +68,7 @@
             Command.create({'view_mode': 'list', 'view_id': ref('x4u_partner_balance_view_list')})]"/>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">No customer owes us anything</p>
-            <p>Select customers, then <b>Action › Partner Outstanding Statement</b> to send them their statement.</p>
+            <p>Select customers, then <b>Action › Statement of Account</b> to send them their statement.</p>
         </field>
     </record>
 
@@ -82,7 +82,7 @@
             Command.create({'view_mode': 'list', 'view_id': ref('x4u_partner_balance_view_list')})]"/>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">We owe no vendor anything</p>
-            <p>Select vendors, then <b>Action › Partner Outstanding Statement</b> to check their balance.</p>
+            <p>Select vendors, then <b>Action › Statement of Account</b> to check their balance.</p>
         </field>
     </record>
 
@@ -96,7 +96,7 @@
         <!-- With the advances not invoiced yet (Advances from Customers / to Suppliers). -->
         <field name="domain">['|', ('account_id.account_type', '=', 'asset_receivable'), ('account_id.x4u_partner_advance', '=', 'customer'),
             ('parent_state', '=', 'posted')]</field>
-        <field name="context">{'group_by': ['partner_id'], 'create': False, 'x4u_ledger_bar': True}</field>
+        <field name="context">{'group_by': ['partner_id'], 'create': False, 'x4u_ledger_bar': True, 'x4u_statement': True}</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">No customer entries yet</p>
             <p>A line per customer with its balance; click it for its invoices and payments.</p>
@@ -110,7 +110,7 @@
         <!-- With the advances not invoiced yet (Advances from Customers / to Suppliers). -->
         <field name="domain">['|', ('account_id.account_type', '=', 'liability_payable'), ('account_id.x4u_partner_advance', '=', 'vendor'),
             ('parent_state', '=', 'posted')]</field>
-        <field name="context">{'group_by': ['partner_id'], 'create': False, 'x4u_ledger_bar': True}</field>
+        <field name="context">{'group_by': ['partner_id'], 'create': False, 'x4u_ledger_bar': True, 'x4u_statement': True}</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">No vendor entries yet</p>
             <p>A line per vendor with its balance; click it for its bills and payments.</p>
@@ -125,7 +125,7 @@
         <field name="domain">[('parent_state', '=', 'posted')]</field>
         <!-- The current year: an income or expense account is read by year (2026-11-27). -->
         <field name="context">{'group_by': ['account_id'], 'create': False, 'search_default_x4u_this_year': 1,
-            'x4u_ledger_bar': True}</field>
+            'x4u_ledger_bar': True, 'x4u_statement': True}</field>
         <!-- search_view_id: set below, with its All Fields search (spec §27). -->
     </record>
 
@@ -139,7 +139,7 @@
         <field name="view_id" ref="account.view_move_line_tree"/>
         <field name="domain">['|', ('account_id.account_type', 'in', ('asset_receivable', 'liability_payable')),
             ('account_id.x4u_partner_advance', '!=', False), ('parent_state', '=', 'posted')]</field>
-        <field name="context">{'group_by': ['partner_id'], 'create': False, 'x4u_ledger_bar': True}</field>
+        <field name="context">{'group_by': ['partner_id'], 'create': False, 'x4u_ledger_bar': True, 'x4u_statement': True}</field>
     </record>
 
     <record id="view_account_move_line_filter_x4u_year" model="ir.ui.view">

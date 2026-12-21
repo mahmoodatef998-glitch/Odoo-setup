@@ -10,3 +10,4 @@ from . import test_x4u_vat_setup
 from . import test_x4u_tax_invoice
 from . import test_x4u_list_download
 from . import test_x4u_ledger_bar
+from . import test_x4u_statement

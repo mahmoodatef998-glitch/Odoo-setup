@@ -12,3 +12,5 @@ access_x4u_stock_value_lot_invoice,x4u.stock.value.lot invoice,model_x4u_stock_v
 access_x4u_stock_value_account_stock,x4u.stock.value.account stock,model_x4u_stock_value_account,stock.group_stock_user,1,1,1,1
 access_x4u_stock_value_account_account,x4u.stock.value.account account,model_x4u_stock_value_account,account.group_account_readonly,1,1,1,1
 access_x4u_stock_value_account_invoice,x4u.stock.value.account invoice,model_x4u_stock_value_account,account.group_account_invoice,1,1,1,1
+access_x4u_statement_account,x4u.statement account,model_x4u_statement,account.group_account_readonly,1,1,1,1
+access_x4u_statement_invoice,x4u.statement invoice,model_x4u_statement,account.group_account_invoice,1,1,1,1

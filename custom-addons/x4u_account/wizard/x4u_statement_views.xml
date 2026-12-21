@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Spec §31: the statement of account of a customer or a supplier, PDF or Excel. -->
+    <record id="x4u_statement_view_form" model="ir.ui.view">
+        <field name="name">x4u.statement.form</field>
+        <field name="model">x4u.statement</field>
+        <field name="arch" type="xml">
+            <form string="Statement of Account">
+                <group>
+                    <group>
+                        <field name="side" widget="radio" options="{'horizontal': true}"/>
+                        <field name="kind" widget="radio"/>
+                    </group>
+                    <group>
+                        <field name="date_from" invisible="kind != 'activity'" required="kind == 'activity'"/>
+                        <field name="date_to"/>
+                        <field name="company_id" groups="base.group_multi_company" options="{'no_create': True}"/>
+                    </group>
+                    <field name="partner_ids" widget="many2many_tags" options="{'no_create': True}" colspan="2"
+                           placeholder="Everybody with a balance"/>
+                </group>
+                <div class="text-muted" invisible="kind != 'open'">
+                    The invoices not fully paid on that day, the payments not allocated to an invoice, and the pending cheques.
+                </div>
+                <div class="text-muted" invisible="kind != 'activity'">
+                    The opening balance, every invoice and payment of the period, and the balance after each.
+                </div>
+                <footer>
+                    <button name="action_export_pdf" type="object" string="PDF" class="btn-primary" data-hotkey="q"/>
+                    <button name="action_export_xlsx" type="object" string="Excel" data-hotkey="x"/>
+                    <button special="cancel" string="Cancel" data-hotkey="z"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- Also in Action on a contact, or on the ones ticked in a list. -->
+    <record id="action_x4u_statement" model="ir.actions.act_window">
+        <field name="name">Statement of Account</field>
+        <field name="res_model">x4u.statement</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="x4u_statement_view_form"/>
+        <field name="target">new</field>
+        <field name="binding_model_id" ref="base.model_res_partner"/>
+        <field name="groups_id" eval="[Command.set([ref('account.group_account_readonly'), ref('account.group_account_invoice')])]"/>
+    </record>
+    <record id="action_x4u_statement_customer" model="ir.actions.act_window">
+        <field name="name">Customer Statement</field>
+        <field name="res_model">x4u.statement</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="x4u_statement_view_form"/>
+        <field name="target">new</field>
+        <field name="context">{'default_side': 'customer'}</field>
+    </record>
+    <record id="action_x4u_statement_supplier" model="ir.actions.act_window">
+        <field name="name">Supplier Statement</field>
+        <field name="res_model">x4u.statement</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="x4u_statement_view_form"/>
+        <field name="target">new</field>
+        <field name="context">{'default_side': 'supplier'}</field>
+    </record>
+
+    <menuitem id="menu_x4u_statement_customer" parent="menu_x4u_receivable_payable" action="action_x4u_statement_customer"
+              sequence="5"/>
+    <menuitem id="menu_x4u_statement_supplier" parent="menu_x4u_receivable_payable" action="action_x4u_statement_supplier"
+              sequence="7"/>
+</odoo>

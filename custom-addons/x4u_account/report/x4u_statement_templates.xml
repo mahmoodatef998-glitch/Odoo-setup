@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Spec §31: the statement of account on the company's letterhead, each customer from a page of its own.
+     Tables only: wkhtmltopdf. -->
+<odoo>
+    <template id="x4u_statement_style">
+        <style>
+            .o_x4u_st { color: #1f2937; }
+            .o_x4u_st table { width: 100%; border-collapse: collapse; }
+            .o_x4u_st .o_x4u_st_title { font-size: 20px; font-weight: bold; margin: 0 0 8px 0; }
+            .o_x4u_st .o_x4u_st_top td { vertical-align: top; border: 0; padding: 0; font-size: 13px; }
+            .o_x4u_st .o_x4u_st_name { font-size: 15px; font-weight: bold; }
+            .o_x4u_st .o_x4u_st_boxes td { border: 1px solid #d1d5db; padding: 6px 10px; font-size: 13px; }
+            .o_x4u_st .o_x4u_st_boxes .o_x4u_st_last td { font-weight: bold; background-color: #FFDE59; }
+            .o_x4u_st .o_x4u_st_lines { font-size: 11px; }
+            .o_x4u_st .o_x4u_st_lines thead { display: table-header-group; }
+            .o_x4u_st .o_x4u_st_lines tr { page-break-inside: avoid; }
+            .o_x4u_st .o_x4u_st_lines th { background-color: #1e2a3b; color: #fff; border: 1px solid #1e2a3b; padding: 5px 4px; text-align: left; vertical-align: bottom; }
+            .o_x4u_st .o_x4u_st_lines td { border: 1px solid #e5e7eb; padding: 4px; vertical-align: top; }
+            .o_x4u_st .o_x4u_st_lines td.o_x4u_st_h { font-size: 13px; font-weight: bold; padding: 16px 0 4px 0; border: 0; }
+            .o_x4u_st .o_x4u_st_lines .o_x4u_st_total td { font-weight: bold; border-top: 2px solid #1e2a3b; }
+            .o_x4u_st .o_x4u_st_num { text-align: right !important; }
+            .o_x4u_st td.o_x4u_st_num, .o_x4u_st .o_x4u_st_code { white-space: nowrap; }
+            .o_x4u_st .o_x4u_st_keep { page-break-inside: avoid; }
+            .o_x4u_st .o_x4u_st_note { font-size: 11.5px; margin-top: 14px; }
+            .o_x4u_st .o_x4u_st_sign td { border: 0; padding: 26px 0 0 0; font-size: 12px; }
+        </style>
+    </template>
+
+    <template id="x4u_statement_report">
+        <t t-call="web.html_container">
+            <t t-foreach="pages" t-as="sheet">
+                <t t-set="wizard" t-value="sheet['wizard']"/>
+                <t t-set="statement" t-value="sheet['statement']"/>
+                <t t-set="partner" t-value="statement['partner']"/>
+                <t t-set="company" t-value="wizard.company_id"/>
+                <t t-set="o" t-value="partner"/>
+                <t t-call="web.external_layout">
+                    <t t-call="x4u_account.x4u_statement_style"/>
+                    <div class="page o_x4u_st">
+                        <div class="o_x4u_st_title">Statement of Account</div>
+                        <table class="o_x4u_st_top">
+                            <tr>
+                                <td style="width: 56%; padding-right: 20px">
+                                    <div class="o_x4u_st_name" dir="auto" t-out="partner.name"/>
+                                    <div t-foreach="wizard._x4u_address(partner)" t-as="line" dir="auto" t-out="line"/>
+                                    <div t-if="partner.phone or partner.mobile">Phone: <span dir="ltr" t-out="partner.phone or partner.mobile"/></div>
+                                    <div t-if="partner.vat">TRN: <t t-out="partner.vat"/></div>
+                                    <div style="margin-top: 6px">
+                                        <t t-if="wizard.kind == 'activity'">From <b t-out="show(wizard.date_from, 'date')"/> to </t>
+                                        <t t-else="">As of </t>
+                                        <b t-out="show(wizard.date_to, 'date')"/>, in <b t-out="statement['currency'].name"/>
+                                    </div>
+                                </td>
+                                <td>
+                                    <table class="o_x4u_st_boxes">
+                                        <tr t-foreach="sheet['boxes']" t-as="box" t-att-class="'o_x4u_st_last' if box_last else None">
+                                            <td t-out="box[0]"/>
+                                            <td class="o_x4u_st_num">
+                                                <t t-out="show(box[1], 'money')"/> <t t-out="statement['currency'].name"/>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </td>
+                            </tr>
+                        </table>
+                        <t t-foreach="sheet['tables']" t-as="table">
+                            <div t-att-class="'o_x4u_st_keep' if len(table['rows']) &lt; 8 else None">
+                                <table class="o_x4u_st_lines">
+                                    <!-- The title is in the header: never alone at the bottom of a page. -->
+                                    <thead>
+                                        <tr>
+                                            <td t-att-colspan="len(table['columns'])" class="o_x4u_st_h" t-out="table['title']"/>
+                                        </tr>
+                                        <tr>
+                                            <th t-foreach="table['columns']" t-as="column" t-out="column[0]"
+                                                t-att-class="'o_x4u_st_num' if column[1] in ('money', 'days') else None"/>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr t-foreach="table['rows']" t-as="row">
+                                            <t t-foreach="row" t-as="cell">
+                                                <t t-set="kind" t-value="table['columns'][cell_index][1]"/>
+                                                <td t-if="kind == 'text'" dir="auto" t-out="show(cell, kind)"/>
+                                                <td t-else="" t-att-class="'o_x4u_st_num' if kind in ('money', 'days') else 'o_x4u_st_code'"
+                                                    t-out="show(cell, kind)"/>
+                                            </t>
+                                        </tr>
+                                        <tr t-if="not table['rows']">
+                                            <td t-att-colspan="len(table['columns'])">No open invoices.</td>
+                                        </tr>
+                                        <tr t-if="table['total'] and table['rows']" class="o_x4u_st_total">
+                                            <t t-foreach="table['total']" t-as="cell">
+                                                <td t-if="cell_first" class="o_x4u_st_code" t-out="cell"/>
+                                                <td t-else="" class="o_x4u_st_num" t-out="show(cell, 'money')"/>
+                                            </t>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </t>
+                        <div class="o_x4u_st_keep">
+                            <div class="o_x4u_st_note">
+                                Please tell us about any difference within 7 days of receiving this statement.
+                            </div>
+                            <table class="o_x4u_st_sign">
+                                <tr>
+                                    <td>Receiver's name and signature: ______________________</td>
+                                    <td class="o_x4u_st_num">Date: ______________________</td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+    <record id="action_report_x4u_statement" model="ir.actions.report">
+        <field name="name">Statement of Account</field>
+        <field name="model">x4u.statement</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">x4u_account.x4u_statement_report</field>
+        <field name="print_report_name">object._x4u_file_name()</field>
+    </record>
+    <record id="action_report_x4u_statement_xlsx" model="ir.actions.report">
+        <field name="name">Statement of Account (Excel)</field>
+        <field name="model">x4u.statement</field>
+        <field name="report_type">xlsx</field>
+        <field name="report_name">x4u_account.x4u_statement_xlsx</field>
+        <field name="report_file">statement</field>
+        <field name="print_report_name">object._x4u_file_name()</field>
+    </record>
+</odoo>

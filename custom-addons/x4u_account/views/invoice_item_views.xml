@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Spec §31 E7: every item sold to a customer or bought from a supplier, from the confirmed invoices. The amounts
+     are the line's entry (before VAT, in the company's currency), so a credit note is on its own side. 500 lines a page: the total at the bottom is that of the page. -->
+<odoo>
+    <record id="x4u_item_sold_view_list" model="ir.ui.view">
+        <field name="name">account.move.line.list.x4u.sold</field>
+        <field name="model">account.move.line</field>
+        <field name="priority">100</field>
+        <field name="arch" type="xml">
+            <list string="Items Sold" create="0" edit="0" delete="0" default_order="date desc, id desc" limit="500">
+                <field name="date"/>
+                <field name="move_name" string="Invoice No."/>
+                <field name="ref" string="Reference" optional="show"/>
+                <field name="partner_id" string="Customer"/>
+                <field name="product_id" string="Item" optional="show"/>
+                <field name="name" string="Description"/>
+                <field name="quantity"/>
+                <field name="product_uom_id" groups="uom.group_uom" optional="hide"/>
+                <field name="currency_id" column_invisible="True"/>
+                <field name="company_currency_id" column_invisible="True"/>
+                <field name="price_unit" optional="show"/>
+                <field name="credit" string="Sold (before VAT)" sum="Total"/>
+                <field name="debit" string="Credited" sum="Total" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="x4u_item_bought_view_list" model="ir.ui.view">
+        <field name="name">account.move.line.list.x4u.bought</field>
+        <field name="model">account.move.line</field>
+        <field name="priority">100</field>
+        <field name="arch" type="xml">
+            <list string="Items Bought" create="0" edit="0" delete="0" default_order="date desc, id desc" limit="500">
+                <field name="date"/>
+                <field name="ref" string="Supplier's Invoice"/>
+                <field name="move_name" string="Our Number" optional="hide"/>
+                <field name="partner_id" string="Supplier"/>
+                <field name="product_id" string="Item" optional="show"/>
+                <field name="name" string="Description"/>
+                <field name="quantity"/>
+                <field name="product_uom_id" groups="uom.group_uom" optional="hide"/>
+                <field name="currency_id" column_invisible="True"/>
+                <field name="company_currency_id" column_invisible="True"/>
+                <field name="price_unit" optional="show"/>
+                <field name="debit" string="Bought (before VAT)" sum="Total"/>
+                <field name="credit" string="Credited" sum="Total" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="x4u_item_view_search" model="ir.ui.view">
+        <field name="name">account.move.line.search.x4u.item</field>
+        <field name="model">account.move.line</field>
+        <field name="priority">100</field>
+        <field name="arch" type="xml">
+            <search string="Items">
+                <field name="name" string="Item" filter_domain="['|', ('product_id', 'ilike', self), ('name', 'ilike', self)]"/>
+                <field name="partner_id" string="Customer / Supplier" operator="child_of"/>
+                <field name="move_name" string="Invoice No." filter_domain="['|', ('move_name', 'ilike', self), ('ref', 'ilike', self)]"/>
+                <filter name="invoices" string="Invoices" domain="[('move_id.move_type', 'in', ('out_invoice', 'in_invoice'))]"/>
+                <filter name="refunds" string="Credit Notes" domain="[('move_id.move_type', 'in', ('out_refund', 'in_refund'))]"/>
+                <separator/>
+                <filter name="date" string="Date" date="date"/>
+                <group>
+                    <filter name="group_by_partner" string="Customer / Supplier" context="{'group_by': 'partner_id'}"/>
+                    <filter name="group_by_product" string="Item" context="{'group_by': 'product_id'}"/>
+                    <filter name="group_by_month" string="Month" context="{'group_by': 'date:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="x4u_item_sold_action" model="ir.actions.act_window">
+        <field name="name">Items Sold</field>
+        <field name="res_model">account.move.line</field>
+        <field name="view_mode">list,pivot</field>
+        <field name="view_id" ref="x4u_item_sold_view_list"/>
+        <field name="search_view_id" ref="x4u_item_view_search"/>
+        <field name="domain">[('parent_state', '=', 'posted'), ('display_type', '=', 'product'), ('is_downpayment', '=', False),
+            ('move_id.move_type', 'in', ('out_invoice', 'out_refund'))]</field>
+        <field name="context">{'create': False, 'x4u_ledger_bar': True}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Nothing sold yet</p>
+            <p>Every line of the confirmed customer invoices, searched by item, customer and date.</p>
+        </field>
+    </record>
+    <record id="x4u_item_bought_action" model="ir.actions.act_window">
+        <field name="name">Items Bought</field>
+        <field name="res_model">account.move.line</field>
+        <field name="view_mode">list,pivot</field>
+        <field name="view_id" ref="x4u_item_bought_view_list"/>
+        <field name="search_view_id" ref="x4u_item_view_search"/>
+        <field name="domain">[('parent_state', '=', 'posted'), ('display_type', '=', 'product'), ('is_downpayment', '=', False),
+            ('move_id.move_type', 'in', ('in_invoice', 'in_refund'))]</field>
+        <field name="context">{'create': False, 'x4u_ledger_bar': True}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Nothing bought yet</p>
+            <p>Every line of the confirmed vendor invoices, searched by item, supplier and date.</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_x4u_item_sold" parent="account.menu_finance_receivables" action="x4u_item_sold_action" sequence="30"
+              groups="account.group_account_invoice,account.group_account_readonly"/>
+    <menuitem id="menu_x4u_item_bought" parent="account.menu_finance_payables" action="x4u_item_bought_action" sequence="30"
+              groups="account.group_account_invoice,account.group_account_readonly"/>
+</odoo>
