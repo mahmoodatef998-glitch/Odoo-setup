@@ -4,7 +4,7 @@
     "name": "4U Job Orders",
     "summary": "Generator Job Orders: status, parts tracking, material "
     "requests, timeline of every step and where the delay is",
-    "version": "18.0.1.33.0",
+    "version": "18.0.1.34.0",
     "category": "Manufacturing/Manufacturing",
     # AGPL-3 because it depends on x4u_generator (AGPL-3).
     "license": "AGPL-3",
@@ -28,6 +28,8 @@
         "security/ir.model.access.csv",
         "data/ir_config_parameter_data.xml",
         "data/ir_cron.xml",
+        # Spec §0.18: a part sold on its own leaves from stock, bought only when it is not there.
+        "data/stock_route_data.xml",
         # Profitability per Job Order (spec v0.5 A1-A3).
         "data/analytic_data.xml",
         "data/x4u_ready_order_data.xml",

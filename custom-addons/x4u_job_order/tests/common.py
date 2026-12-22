@@ -11,6 +11,9 @@ class X4uJobOrderCommon(TransactionCase):
         # The orders are in AED, the company's currency on the real databases (an advance gets its
         # tax invoice in the order's currency: x4u_account).
         cls.env.ref("base.AED").active = True
+        # The Delivery Note of a receipt (x4u_purchase) has its own tests.
+        if "x4u_receipt_dn_required" in cls.env.company._fields:
+            cls.env.company.x4u_receipt_dn_required = False
         ref = cls.env.ref
         cls.warehouse = cls.env["stock.warehouse"].search([("company_id", "=", cls.env.company.id)], limit=1)
         buy = ref("purchase_stock.route_warehouse0_buy")

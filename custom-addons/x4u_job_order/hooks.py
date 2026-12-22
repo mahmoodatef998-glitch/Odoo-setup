@@ -81,7 +81,13 @@ def use_4u_quotation_report(env):
         template.report_template_ids = [(6, 0, report.ids)]
 
 
+def setup_part_sale_rules(env):
+    """Spec §0.18: the "from stock, else buy" rule of the parts sold on their own."""
+    env["stock.warehouse"].search([])._x4u_part_sale_rule()
+
+
 def post_init_hook(env):
+    setup_part_sale_rules(env)
     use_4u_quotation_report(env)
     set_costing(env)
     setup_job_analytic(env)

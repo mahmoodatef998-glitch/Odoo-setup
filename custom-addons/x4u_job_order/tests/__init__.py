@@ -11,3 +11,4 @@ from . import test_fewer_steps
 from . import test_change_parts
 from . import test_item_history
 from . import test_genset_body_names
+from . import test_part_sale

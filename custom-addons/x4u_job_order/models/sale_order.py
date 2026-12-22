@@ -401,6 +401,29 @@ class SaleOrderLine(models.Model):
             if line.x4u_supply == "ready" and line.product_id and not line.x4u_is_generator:
                 raise UserError(_("Ready Product is for generators only (%s).", line.product_id.display_name))
 
+    def _x4u_sold_from_stock(self):
+        """Spec §0.18: a part sold on its own (engine, alternator, CKD...). It is ordered for each
+        Job Order (Replenish on Order), but a sale takes the one in stock first. A generator and
+        anything made here keep their order for every sale."""
+        self.ensure_one()
+        product = self.product_id
+        if not product.is_storable or product.x4u_is_generator:
+            return False
+        routes = product.route_ids | product.categ_id.total_route_ids
+        return (
+            self.env.ref("stock.route_warehouse0_mto") in routes
+            and self.env.ref("mrp.route_warehouse0_manufacture") not in routes
+        )
+
+    def _prepare_procurement_values(self, group_id=False):
+        values = super()._prepare_procurement_values(group_id)
+        # A route chosen on the line stays.
+        if not values.get("route_ids") and self._x4u_sold_from_stock():
+            route = self.env.ref("x4u_job_order.route_part_sale", raise_if_not_found=False)
+            if route:
+                values["route_ids"] = route
+        return values
+
     def _x4u_open_ready_orders(self):
         """One Ready Job Order per generator on the line, its material request approved and
         Purchasing told, like the parts of an assembled Job Order."""

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!-- Spec §0.18: a part sold on its own. Not to choose on a product or a line: the sales line uses it
+         by itself; its rule is made for each warehouse (stock.warehouse._x4u_part_sale_rule). -->
+    <record id="route_part_sale" model="stock.route">
+        <field name="name">4U Parts: Sell from Stock, Else Buy</field>
+        <field name="product_selectable" eval="False"/>
+        <field name="product_categ_selectable" eval="False"/>
+        <field name="warehouse_selectable" eval="False"/>
+        <field name="sale_selectable" eval="False"/>
+        <field name="company_id" eval="False"/>
+    </record>
+</odoo>

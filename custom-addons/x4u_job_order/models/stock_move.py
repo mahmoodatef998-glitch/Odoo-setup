@@ -190,9 +190,13 @@ class StockMove(models.Model):
     def _prepare_procurement_qty(self):
         """Spec v0.8 F3: nothing is reserved, so the stock covers a Job Order part only after what
         the other open moves still need: on hand + incoming - outgoing (Odoo's Forecast). Only the
-        rest is requested, so nothing is bought twice."""
+        rest is requested, so nothing is bought twice. A part sold on its own counts the same way
+        (§0.18): one that an open Job Order still needs is bought again."""
         quantities = super()._prepare_procurement_qty()
+        sale_route = self.env.ref("x4u_job_order.route_part_sale", raise_if_not_found=False)
         parts = self._x4u_job_order_parts().filtered(lambda m: m.rule_id.procure_method == "mts_else_mto")
+        if sale_route:
+            parts |= self.filtered(lambda m: m.rule_id.route_id == sale_route and m.product_uom_qty > 0)
         if not parts:
             return quantities
         forecast = {}
