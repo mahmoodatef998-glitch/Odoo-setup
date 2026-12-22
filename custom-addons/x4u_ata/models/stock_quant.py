@@ -1,0 +1,12 @@
+from odoo import _, models
+from odoo.exceptions import AccessError
+
+
+class StockQuant(models.Model):
+    _inherit = "stock.quant"
+
+    def action_apply_inventory(self):
+        user = self.env.user
+        if user.has_group("x4u_ata.group_x4u_receipts_only") and not user.has_group("stock.group_stock_manager"):
+            raise AccessError(_("Stock counts are applied by the Storekeeper. Purchasing validates receipts only."))
+        return super().action_apply_inventory()

@@ -1,0 +1,29 @@
+# ATA SAIF ZONE: its own database "ata" and its own address, next to the pilot, on the same code.
+# Used ON TOP of the pilot's files, in the server's .env:
+#   COMPOSE_FILE=compose.yaml:compose.prod.yaml:compose.focus.yaml:compose.ata.yaml
+#   ATA_DOMAIN=<its address>
+# Its own Odoo process serves only "ata" and runs its scheduled jobs (the pilot's run only odoo4u's).
+# Runbook: docs/deploy/hetzner-pilot.md, "ATA SAIF ZONE".
+services:
+  web-ata:
+    image: odoo4u-web:18.0-20261015
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      HOST: db
+      USER: odoo
+      PASSWORD: ${DB_PASSWORD}
+    command: ["odoo", "--database=ata", "--db-filter=^ata$$", "--no-database-list", "--workers=0", "--max-cron-threads=1"]
+    volumes:
+      - filestore:/var/lib/odoo
+      - ./config:/etc/odoo
+      - ./custom-addons:/mnt/extra-addons
+      - ./oca-addons:/mnt/oca-addons:ro
+    restart: unless-stopped
+
+  caddy:
+    environment:
+      ATA_DOMAIN: ${ATA_DOMAIN:?ATA_DOMAIN is missing in .env}
+    volumes:
+      - ./deploy/ata.caddy:/etc/caddy/extra/ata.caddy:ro

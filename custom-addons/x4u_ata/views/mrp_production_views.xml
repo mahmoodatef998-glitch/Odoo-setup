@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="mrp_production_form_view_ata" model="ir.ui.view">
+        <field name="name">mrp.production.form.ata</field>
+        <field name="model">mrp.production</field>
+        <field name="inherit_id" ref="mrp.mrp_production_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header/field[@name='state']" position="before">
+                <field name="x4u_needs_signatures" invisible="1"/>
+                <button name="action_x4u_sign" type="object" string="Sign Mechanical" context="{'x4u_section': 'mechanical'}"
+                        groups="x4u_ata.group_x4u_sign_mechanical"
+                        invisible="not x4u_needs_signatures or x4u_mechanical_user_id or state not in ('confirmed', 'progress', 'to_close')"/>
+                <button name="action_x4u_sign" type="object" string="Sign Steel" context="{'x4u_section': 'steel'}"
+                        groups="x4u_ata.group_x4u_sign_steel"
+                        invisible="not x4u_needs_signatures or x4u_steel_user_id or state not in ('confirmed', 'progress', 'to_close')"/>
+                <button name="action_x4u_sign" type="object" string="Sign Electrical" context="{'x4u_section': 'electrical'}"
+                        groups="x4u_ata.group_x4u_sign_electrical"
+                        invisible="not x4u_needs_signatures or x4u_electrical_user_id or state not in ('confirmed', 'progress', 'to_close')"/>
+                <button name="action_x4u_sign" type="object" string="Sign Quality" context="{'x4u_section': 'quality'}"
+                        groups="x4u_ata.group_x4u_sign_quality"
+                        invisible="not x4u_needs_signatures or x4u_quality_user_id or state not in ('confirmed', 'progress', 'to_close')"/>
+            </xpath>
+            <xpath expr="//notebook" position="inside">
+                <page string="Signatures" name="x4u_signatures" invisible="not x4u_needs_signatures">
+                    <group>
+                        <field name="x4u_waiting_for" invisible="not x4u_waiting_for"/>
+                    </group>
+                    <group>
+                        <group string="Mechanical">
+                            <field name="x4u_mechanical_user_id" string="Signed By"/>
+                            <field name="x4u_mechanical_date" string="Signed On"/>
+                        </group>
+                        <group string="Steel">
+                            <field name="x4u_steel_user_id" string="Signed By"/>
+                            <field name="x4u_steel_date" string="Signed On"/>
+                        </group>
+                        <group string="Electrical">
+                            <field name="x4u_electrical_user_id" string="Signed By"/>
+                            <field name="x4u_electrical_date" string="Signed On"/>
+                        </group>
+                        <group string="Quality">
+                            <field name="x4u_quality_user_id" string="Signed By"/>
+                            <field name="x4u_quality_date" string="Signed On"/>
+                        </group>
+                    </group>
+                    <button name="action_x4u_clear_signatures" type="object" string="Clear Signatures" class="btn-secondary"
+                            groups="mrp.group_mrp_manager" confirm="All the signatures of this order will be removed. Continue?"
+                            invisible="state in ('done', 'cancel') or not (x4u_mechanical_user_id or x4u_steel_user_id or x4u_electrical_user_id)"/>
+                </page>
+            </xpath>
+        </field>
+    </record>
+    <record id="mrp_production_tree_view_ata" model="ir.ui.view">
+        <field name="name">mrp.production.list.ata</field>
+        <field name="model">mrp.production</field>
+        <field name="inherit_id" ref="mrp.mrp_production_tree_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='state']" position="before">
+                <field name="x4u_waiting_for" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

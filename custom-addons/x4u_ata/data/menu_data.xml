@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- As at 4U (x4u_roles): Apps for the Administrator only, no free sign-up from the login page. -->
+    <record id="base.menu_management" model="ir.ui.menu">
+        <field name="groups_id" eval="[Command.link(ref('base.group_system'))]"/>
+    </record>
+    <function model="ir.config_parameter" name="set_param" eval="('auth_signup.invitation_scope', 'b2b')"/>
+    <!-- The Manufacturing app for the sections that sign and for the read-only users. -->
+    <record id="mrp.menu_mrp_root" model="ir.ui.menu">
+        <field name="groups_id" eval="[Command.link(ref('group_x4u_mo_viewer'))]"/>
+    </record>
+</odoo>

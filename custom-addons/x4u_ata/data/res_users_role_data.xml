@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- 4U's roles (x4u_roles) without the Job Orders, plus ATA's sections that sign. A user with a role gets exactly the role's groups
+         (OCA base_user_role); changing the role removes the old rights. Kept in code
+         (noupdate off) so every database gets the same roles. -->
+    <record id="role_salesperson" model="res.users.role">
+        <field name="name">Salesperson</field>
+        <field name="sequence">10</field>
+        <field name="comment">Own customers and quotations only: sends and confirms them, discount up to 5%.</field>
+        <field name="implied_ids" eval="[Command.set([ref('base.group_user'), ref('sales_team.group_sale_salesman')])]"/>
+    </record>
+    <record id="role_sales_manager" model="res.users.role">
+        <field name="name">Sales Manager</field>
+        <field name="sequence">20</field>
+        <field name="comment">All sales, unlocks confirmed orders, sales reports.</field>
+        <field name="implied_ids" eval="[Command.set([ref('base.group_user'), ref('sales_team.group_sale_manager')])]"/>
+    </record>
+    <record id="role_purchasing_officer" model="res.users.role">
+        <field name="name">Purchasing Officer</field>
+        <field name="sequence">30</field>
+        <field name="comment">Material requests and RFQs, chooses and adds vendors, reads the manufacturing orders, receives purchases and writes their serials (receipts only, no other transfer, no stock count). Does not approve purchase orders.</field>
+        <field name="implied_ids" eval="[Command.set([
+            ref('base.group_user'),
+            ref('base.group_partner_manager'),
+            ref('purchase.group_purchase_user'),
+            ref('purchase_request.group_purchase_request_manager'),
+            ref('group_x4u_mo_viewer'),
+            ref('stock.group_stock_user'),
+            ref('group_x4u_receipts_only'),
+        ])]"/>
+    </record>
+    <record id="role_general_manager" model="res.users.role">
+        <field name="name">General Manager</field>
+        <field name="sequence">40</field>
+        <field name="comment">Approves purchase orders and discounts above 5%, sees everything.</field>
+        <field name="implied_ids" eval="[Command.set([
+            ref('base.group_user'),
+            ref('sales_team.group_sale_manager'),
+            ref('purchase.group_purchase_manager'),
+            ref('purchase_request.group_purchase_request_manager'),
+            ref('stock.group_stock_manager'),
+            ref('mrp.group_mrp_manager'),
+            ref('quality_control_oca.group_quality_control_manager'),
+            ref('account.group_account_manager'),
+            ref('account.group_account_user'),
+            ref('hr.group_hr_manager'),
+            ref('hr_holidays.group_hr_holidays_manager'),
+            ref('payroll.group_payroll_manager'),
+            ref('group_x4u_sign_mechanical'),
+            ref('group_x4u_sign_steel'),
+            ref('group_x4u_sign_electrical'),
+            ref('group_x4u_sign_quality'),
+        ])]"/>
+    </record>
+    <record id="role_storekeeper" model="res.users.role">
+        <field name="name">Storekeeper</field>
+        <field name="sequence">50</field>
+        <field name="comment">Receipts, Pick Components for the manufacturing orders, deliveries, stock counts.</field>
+        <field name="implied_ids" eval="[Command.set([
+            ref('base.group_user'),
+            ref('stock.group_stock_user'),
+            ref('group_x4u_mo_viewer'),
+        ])]"/>
+    </record>
+    <!-- One person buys and runs the store (the user, 2026-11-21). Not the two roles together:
+         Receipts Only would stop the deliveries and Pick Components. -->
+    <record id="role_purchasing_storekeeper" model="res.users.role">
+        <field name="name">Purchasing &amp; Storekeeper</field>
+        <field name="sequence">55</field>
+        <!-- The user, 2026-11-26: every right on Purchase and Inventory, approving his own purchase
+             orders too (no GM approval for them). -->
+        <field name="comment">Purchase and Inventory administrator: material requests, RFQs and purchase orders (approves them), vendors, plus the whole store: receipts with their serials, Pick Components, deliveries, stock counts, inventory settings.</field>
+        <field name="implied_ids" eval="[Command.set([
+            ref('base.group_user'),
+            ref('base.group_partner_manager'),
+            ref('purchase.group_purchase_manager'),
+            ref('purchase_request.group_purchase_request_manager'),
+            ref('group_x4u_mo_viewer'),
+            ref('stock.group_stock_manager'),
+        ])]"/>
+    </record>
+    <record id="role_production" model="res.users.role">
+        <field name="name">Operation Manager</field>
+        <field name="sequence">60</field>
+        <field name="comment">Runs the company day to day like the General Manager: every app as manager, approves purchase orders and discounts, closes the manufacturing orders. No Settings and no users: those stay with the Administrator (the user, 2026-11-21).</field>
+        <field name="implied_ids" eval="[Command.set([
+            ref('base.group_user'),
+            ref('sales_team.group_sale_manager'),
+            ref('purchase.group_purchase_manager'),
+            ref('purchase_request.group_purchase_request_manager'),
+            ref('stock.group_stock_manager'),
+            ref('mrp.group_mrp_manager'),
+            ref('quality_control_oca.group_quality_control_manager'),
+            ref('account.group_account_manager'),
+            ref('account.group_account_user'),
+            ref('hr.group_hr_manager'),
+            ref('hr_holidays.group_hr_holidays_manager'),
+            ref('payroll.group_payroll_manager'),
+            ref('group_x4u_sign_mechanical'),
+            ref('group_x4u_sign_steel'),
+            ref('group_x4u_sign_electrical'),
+            ref('group_x4u_sign_quality'),
+        ])]"/>
+    </record>
+    <record id="role_mechanical" model="res.users.role">
+        <field name="name">Mechanical Supervisor</field>
+        <field name="sequence">61</field>
+        <field name="comment">Reads the manufacturing orders and signs the mechanical work of each panel.</field>
+        <field name="implied_ids" eval="[Command.set([ref('base.group_user'), ref('group_x4u_sign_mechanical')])]"/>
+    </record>
+    <record id="role_steel" model="res.users.role">
+        <field name="name">Steel Supervisor</field>
+        <field name="sequence">62</field>
+        <field name="comment">Reads the manufacturing orders and signs the steel work of each panel.</field>
+        <field name="implied_ids" eval="[Command.set([ref('base.group_user'), ref('group_x4u_sign_steel')])]"/>
+    </record>
+    <record id="role_electrical" model="res.users.role">
+        <field name="name">Electrical Supervisor</field>
+        <field name="sequence">63</field>
+        <field name="comment">Reads the manufacturing orders and signs the electrical work of each panel.</field>
+        <field name="implied_ids" eval="[Command.set([ref('base.group_user'), ref('group_x4u_sign_electrical')])]"/>
+    </record>
+    <record id="role_quality_inspector" model="res.users.role">
+        <field name="name">Quality Inspector</field>
+        <field name="sequence">70</field>
+        <field name="comment">Signs a panel after the three sections, quality inspections, reads the manufacturing orders.</field>
+        <field name="implied_ids" eval="[Command.set([
+            ref('base.group_user'),
+            ref('quality_control_oca.group_quality_control_user'),
+            ref('group_x4u_sign_quality'),
+        ])]"/>
+    </record>
+    <record id="role_accountant" model="res.users.role">
+        <field name="name">Accountant</field>
+        <field name="sequence">80</field>
+        <field name="comment">Proformas, advance payments, invoices, full accounting and payroll (with the employee data payroll needs), adds customers and vendors.</field>
+        <field name="implied_ids" eval="[Command.set([
+            ref('base.group_user'),
+            ref('base.group_partner_manager'),
+            ref('account.group_account_manager'),
+            ref('account.group_account_user'),
+            ref('payroll.group_payroll_manager'),
+            ref('hr.group_hr_user'),
+        ])]"/>
+    </record>
+    <record id="role_administrator" model="res.users.role">
+        <field name="name">Administrator</field>
+        <field name="sequence">90</field>
+        <field name="comment">Settings and users, plus everything the General Manager sees.</field>
+        <field name="implied_ids" eval="[Command.set([
+            ref('base.group_user'),
+            ref('base.group_system'),
+            ref('sales_team.group_sale_manager'),
+            ref('purchase.group_purchase_manager'),
+            ref('purchase_request.group_purchase_request_manager'),
+            ref('stock.group_stock_manager'),
+            ref('mrp.group_mrp_manager'),
+            ref('quality_control_oca.group_quality_control_manager'),
+            ref('account.group_account_manager'),
+            ref('account.group_account_user'),
+            ref('hr.group_hr_manager'),
+            ref('hr_holidays.group_hr_holidays_manager'),
+            ref('payroll.group_payroll_manager'),
+            ref('group_x4u_sign_mechanical'),
+            ref('group_x4u_sign_steel'),
+            ref('group_x4u_sign_electrical'),
+            ref('group_x4u_sign_quality'),
+        ])]"/>
+    </record>
+</odoo>

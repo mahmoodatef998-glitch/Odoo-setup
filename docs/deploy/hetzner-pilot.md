@@ -88,6 +88,15 @@ docker compose exec -T web rm -rf /var/lib/odoo/filestore/focus
 docker compose up -d caddy
 ```
 
+## ATA SAIF ZONE (2026-12-22)
+
+The second company on the same server and code, in its own database `ata` with its own address and
+Odoo process (`web-ata`, `compose.ata.yaml`, `deploy/ata.caddy`), its scheduled jobs on. Built with
+`scripts/create-db.ps1 -Database ata -CompanyName 'ATA SAIF ZONE' -Modules <the default list without
+x4u_generator, x4u_setup_4u, x4u_job_order, x4u_roles>`, then `-i x4u_ata`; admin's password copied from
+odoo4u's admin (its hash, never shown) before the site opened; the 716 items and stock from Focus by the
+git-ignored `private/ata/stock/load_items.py`. Back it up like the pilot: `pwsh scripts/backup.ps1 -Database ata`.
+
 ## Every day
 - 02:30 `deploy/backup-daily.sh` (root crontab): `scripts/backup.ps1` → `/opt/odoo4u/backups`,
   kept 14 days. Plus Hetzner's daily server image.

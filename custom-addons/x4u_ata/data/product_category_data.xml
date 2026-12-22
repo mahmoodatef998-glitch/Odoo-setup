@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="categ_finished" model="product.category">
+            <field name="name">Finished Products</field>
+            <field name="parent_id" ref="product.product_category_all"/>
+        </record>
+        <record id="sequence_panel_serial" model="ir.sequence">
+            <field name="name">ATA panel serial</field>
+            <field name="code">x4u.ata.serial</field>
+            <field name="prefix">ATA-%(year)s-</field>
+            <field name="padding">4</field>
+            <field name="company_id" eval="False"/>
+        </record>
+    </data>
+</odoo>

@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="group_x4u_mo_viewer" model="res.groups">
+        <field name="name">Manufacturing: Read Only</field>
+        <field name="category_id" ref="base.module_category_hidden"/>
+        <field name="comment">Sees the manufacturing orders, their parts and signatures, without changing them.</field>
+    </record>
+    <record id="group_x4u_sign_mechanical" model="res.groups">
+        <field name="name">Sign: Mechanical</field>
+        <field name="category_id" ref="base.module_category_hidden"/>
+        <field name="implied_ids" eval="[Command.link(ref('group_x4u_mo_viewer'))]"/>
+    </record>
+    <record id="group_x4u_sign_steel" model="res.groups">
+        <field name="name">Sign: Steel</field>
+        <field name="category_id" ref="base.module_category_hidden"/>
+        <field name="implied_ids" eval="[Command.link(ref('group_x4u_mo_viewer'))]"/>
+    </record>
+    <record id="group_x4u_sign_electrical" model="res.groups">
+        <field name="name">Sign: Electrical</field>
+        <field name="category_id" ref="base.module_category_hidden"/>
+        <field name="implied_ids" eval="[Command.link(ref('group_x4u_mo_viewer'))]"/>
+    </record>
+    <record id="group_x4u_sign_quality" model="res.groups">
+        <field name="name">Sign: Quality</field>
+        <field name="category_id" ref="base.module_category_hidden"/>
+        <field name="implied_ids" eval="[Command.link(ref('group_x4u_mo_viewer'))]"/>
+    </record>
+    <!-- Purchasing receives what it bought; it reads the other transfers and changes none (as at 4U). -->
+    <record id="group_x4u_receipts_only" model="res.groups">
+        <field name="name">Receipts Only</field>
+        <field name="category_id" ref="base.module_category_hidden"/>
+    </record>
+    <record id="rule_stock_picking_receipts_only" model="ir.rule">
+        <field name="name">Receipts Only: change receipts only</field>
+        <field name="model_id" ref="stock.model_stock_picking"/>
+        <field name="domain_force">[('picking_type_code', '=', 'incoming')]</field>
+        <field name="groups" eval="[Command.link(ref('group_x4u_receipts_only'))]"/>
+        <field name="perm_read" eval="False"/>
+    </record>
+    <record id="rule_stock_move_receipts_only" model="ir.rule">
+        <field name="name">Receipts Only: change receipt moves only</field>
+        <field name="model_id" ref="stock.model_stock_move"/>
+        <field name="domain_force">[('picking_code', '=', 'incoming')]</field>
+        <field name="groups" eval="[Command.link(ref('group_x4u_receipts_only'))]"/>
+        <field name="perm_read" eval="False"/>
+    </record>
+    <record id="rule_stock_move_line_receipts_only" model="ir.rule">
+        <field name="name">Receipts Only: change receipt lines only</field>
+        <field name="model_id" ref="stock.model_stock_move_line"/>
+        <field name="domain_force">[('picking_code', '=', 'incoming')]</field>
+        <field name="groups" eval="[Command.link(ref('group_x4u_receipts_only'))]"/>
+        <field name="perm_read" eval="False"/>
+    </record>
+</odoo>

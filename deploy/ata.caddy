@@ -1,0 +1,22 @@
+# ATA SAIF ZONE (compose.ata.yaml), imported by the Caddyfile when it is mounted.
+{$ATA_DOMAIN} {
+	encode zstd gzip
+
+	@blocked path /web/database/* /xmlrpc/* /jsonrpc*
+	respond @blocked 404
+
+	# A single threaded Odoo: live updates are on the same port.
+	reverse_proxy web-ata:8069
+
+	request_body {
+		max_size 20MB
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Robots-Tag "noindex"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+}
