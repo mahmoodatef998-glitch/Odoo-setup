@@ -1,3 +1,5 @@
+import re
+
 from odoo import Command, _, api, fields, models
 from odoo.exceptions import ValidationError
 from odoo.osv import expression
@@ -123,6 +125,23 @@ class ProductProduct(models.Model):
 
 class ProductTemplate(models.Model):
     _inherit = "product.template"
+
+    @api.model
+    def _x4u_rename_canopies(self):
+        """The user, 2026-12-22: "Silent Canopy" is in every generator's name too, so a search for it
+        found them all. A canopy (category Genset Bodies) is called a Genset Body: "Silent Canopy 4U-P900"
+        becomes "Genset Body 4U-P900", "CANOPY FOR PERKINS" "GENSET BODY FOR PERKINS", "Canopy Body 100 kVA" "Genset Body 100 kVA"."""
+        bodies = self.env.ref("x4u_setup_base.categ_bodies")
+        canopies = self.with_context(active_test=False, lang="en_US").search(
+            [("categ_id", "child_of", bodies.id), ("name", "ilike", "canopy")]
+        )
+
+        def body(match):
+            return "GENSET BODY" if match.group(0).isupper() else "Genset Body"
+
+        for template in canopies:
+            template.name = re.sub(r"(?i)(silent\s+)?canopy(\s+body)?", body, template.name)
+        return canopies
 
     # The user, 2026-11-26: a model built from a full CKD - its Job Orders take the CKD instead of the
     # engine and the alternator by themselves; the Operation Manager can still switch back.

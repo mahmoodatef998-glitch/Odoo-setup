@@ -155,7 +155,7 @@ class X4uGeneratorCatalog(models.AbstractModel):
         code, brand, prime = entry["code"], entry["brand"], _kva(entry["primeKva"])
         engine = self._x4u_part("ENG-%s" % entry["engine"], "%s %s Engine" % (brand, entry["engine"]), "x4u_setup_base.categ_engines")
         aqt_vendor = self.env["res.partner"].search([("name", "=ilike", "AQT%"), ("is_company", "=", True)], limit=1)
-        canopy = self._x4u_part("CAN-%s" % code[3:], "Silent Canopy %s" % code, "x4u_setup_base.categ_bodies", aqt_vendor)
+        canopy = self._x4u_part("CAN-%s" % code[3:], "Genset Body %s" % code, "x4u_setup_base.categ_bodies", aqt_vendor)
         alternators = {
             "4U": self._x4u_part("ALT-4U-%s" % prime, "4U Power Alternator %s kVA" % prime, "x4u_setup_base.categ_alternators"),
         }
