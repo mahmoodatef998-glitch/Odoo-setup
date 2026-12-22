@@ -188,6 +188,7 @@ class PurchaseOrder(models.Model):
 
     def button_confirm(self):
         self._x4u_check_schedule_total()
+        self.order_line.product_id._x4u_check_kept_in_stock()
         return super().button_confirm()
 
     # ------------------------------------------------------------------

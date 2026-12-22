@@ -4,3 +4,4 @@ from . import account
 from . import purchase_order
 from . import res_partner
 from . import receipt
+from . import product

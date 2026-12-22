@@ -11,7 +11,7 @@ class TestPrintPO(TransactionCase):
     def test_print_po_after_confirm(self):
         buyer = new_test_user(self.env, login="x4u_print_buyer", groups="base.group_user,purchase.group_purchase_user")
         vendor = self.env["res.partner"].create({"name": "X4U Test Print Vendor"})
-        product = self.env["product.product"].create({"name": "X4U Test Print Part"})
+        product = self.env["product.product"].create({"name": "X4U Test Print Part", "is_storable": True, "categ_id": self.env.ref("x4u_setup_base.categ_components").id})
         order = self.env["purchase.order"].create(
             {
                 "partner_id": vendor.id,

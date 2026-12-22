@@ -63,6 +63,7 @@ class StockPicking(models.Model):
             raise UserError(
                 _("Attach the vendor's Delivery Note (photo or scan) to %s before validating it.", ", ".join(missing.mapped("name")))
             )
+        self.filtered("x4u_is_vendor_receipt").move_ids.product_id._x4u_check_kept_in_stock()
         return super().button_validate()
 
     def _action_done(self):
