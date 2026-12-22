@@ -95,11 +95,11 @@ Odoo process (`web-ata`, `compose.ata.yaml`, `deploy/ata.caddy`), its scheduled 
 `scripts/create-db.ps1 -Database ata -CompanyName 'ATA SAIF ZONE' -Modules <the default list without
 x4u_generator, x4u_setup_4u, x4u_job_order, x4u_roles>`, then `-i x4u_ata`; admin's password copied from
 odoo4u's admin (its hash, never shown) before the site opened; the 716 items and stock from Focus by the
-git-ignored `private/ata/stock/load_items.py`. Back it up like the pilot: `pwsh scripts/backup.ps1 -Database ata`.
+git-ignored `private/ata/stock/load_items.py`. In the nightly backup (02:45, below).
 
 ## Every day
 - 02:30 `deploy/backup-daily.sh` (root crontab): `scripts/backup.ps1` → `/opt/odoo4u/backups`,
-  kept 14 days. Plus Hetzner's daily server image.
+  kept 14 days. 02:45 the same for ATA (`deploy/backup-daily.sh ata`, since 2026-12-22). Plus Hetzner's daily server image.
 
 ## Common jobs (on the server, `cd /opt/odoo4u`)
 ```bash
