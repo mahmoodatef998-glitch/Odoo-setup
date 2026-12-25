@@ -11,4 +11,7 @@ class IrHttp(models.AbstractModel):
         info["x4u_environment_label"] = (
             self.env["ir.config_parameter"].sudo().get_param("x4u_theme.environment_label") or ""
         )
+        # The name of a real system among several (4U / 2026, 4U / 2027): the navbar and the login page
+        # say it, without the practice note of the label above.
+        info["x4u_system_name"] = self.env["ir.config_parameter"].sudo().get_param("x4u_theme.system_name") or ""
         return info

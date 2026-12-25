@@ -7,4 +7,8 @@ patch(NavBar.prototype, {
     get x4uEnvironmentLabel() {
         return session.x4u_environment_label || "";
     },
+    /** The name of a real system: "4U / 2026", "4U / 2027". */
+    get x4uSystemName() {
+        return session.x4u_system_name || "";
+    },
 });

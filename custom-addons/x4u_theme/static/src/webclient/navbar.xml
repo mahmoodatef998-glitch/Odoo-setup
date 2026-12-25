@@ -4,11 +4,13 @@
     <t t-inherit="web.NavBar" t-inherit-mode="extension">
         <xpath expr="//t[@t-call='web.NavBar.AppsMenu']" position="after">
             <a href="/odoo" class="o_x4u_navbar_logo" title="Home">
-                <img src="/x4u_theme/navbar_logo" alt="4U Power Generation"/>
+                <img src="/x4u_theme/navbar_logo" alt="Home"/>
             </a>
             <!-- The training database says so on every screen. -->
             <span t-if="x4uEnvironmentLabel" class="o_x4u_env_badge" t-esc="x4uEnvironmentLabel"
                   title="Practice database: nothing here is real"/>
+            <!-- Which system this is, when the company has more than one (a year each). -->
+            <span t-if="x4uSystemName" class="o_x4u_system_name" t-esc="x4uSystemName"/>
         </xpath>
     </t>
 </templates>

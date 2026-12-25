@@ -46,3 +46,15 @@
     text-shadow: 0 0 3px #FFDE59, 0 0 3px #FFDE59, 0 0 3px #FFDE59;
     white-space: nowrap;
 }
+
+// The name of a real system (4U / 2026): plain yellow, not the hazard stripes of the training one.
+.o_main_navbar .o_x4u_system_name {
+    align-self: center;
+    margin: 0 .5rem 0 .25rem;
+    padding: .2rem .65rem;
+    border-radius: 4px;
+    background: #FFDE59;
+    color: #000000;
+    font-weight: 700;
+    white-space: nowrap;
+}

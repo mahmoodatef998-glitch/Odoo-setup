@@ -7,6 +7,15 @@
         </xpath>
     </template>
 
+    <!-- The name of the system under the logo (x4u_theme.system_name): two systems of one company have
+         the same logo, and the page is where people pick the wrong one. -->
+    <template id="login_layout_system_name" inherit_id="web.login_layout" name="4U login: system name">
+        <xpath expr="//div[hasclass('card-body')]/div[1]/img" position="after">
+            <t t-set="x4u_system_name" t-value="request.env['ir.config_parameter'].sudo().get_param('x4u_theme.system_name')"/>
+            <div t-if="x4u_system_name" class="o_x4u_login_system" t-out="x4u_system_name"/>
+        </xpath>
+    </template>
+
     <!-- The login page lists the pilot and training databases, but never links the Database
          Manager (the proxy blocks it too, docs/deploy/hetzner-pilot.md). -->
     <template id="login_layout_no_manager" inherit_id="web.login_layout" name="4U login: no Database Manager">

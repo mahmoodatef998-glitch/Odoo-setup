@@ -67,6 +67,19 @@ class TestX4uEnvironment(HttpCase):
         ICP.set_param("x4u_theme.environment_label", "Training")
         self.assertIn('"x4u_environment_label": "Training"', self.url_open("/odoo").text)
 
+    def test_system_name(self):
+        """A real system says its name on the login page and in the navbar, without the practice note."""
+        ICP = self.env["ir.config_parameter"].sudo()
+        ICP.set_param("x4u_theme.environment_label", False)
+        ICP.set_param("x4u_theme.system_name", False)
+        self.assertNotIn("o_x4u_login_system", self.url_open("/web/login").text)
+        ICP.set_param("x4u_theme.system_name", "4U / 2027")
+        self.assertRegex(self.url_open("/web/login").text, r'o_x4u_login_system">\s*4U / 2027')
+        self.authenticate("admin", "admin")
+        page = self.url_open("/odoo").text
+        self.assertIn('"x4u_system_name": "4U / 2027"', page)
+        self.assertIn('"x4u_environment_label": ""', page, "a name is not the training label")
+
     def test_login_page_has_no_database_manager_link(self):
         page = self.url_open("/web/login").text
         self.assertNotIn("/web/database/manager", page)

@@ -71,6 +71,14 @@ docker compose up -d
 - After the pilot starts: drop it and put `dbfilter = ^odoo4u$`, `list_db = False` back (done
   2026-11-28).
 
+## The names of the systems (2026-12-25)
+
+The user: `focus` is **4U / 2026** (the whole of 2026 is loaded on it, then closed) and `odoo4u` is
+**4U / 2027** (the work of 4U from next year). The database names stay. The name shows in the navbar and
+on the login page: `x4u_theme.system_name` (x4u_theme 1.3), a system parameter. Not
+`x4u_theme.environment_label`: that one is the training database's and tells people to practise freely.
+The company of `focus` is named "4U / 2026" too; the legal name on `odoo4u` is not touched.
+
 ## The comparison database (2026-12-14, temporary)
 
 A month of Focus loaded in the database `focus`, to compare the reports with the accountants. It has its

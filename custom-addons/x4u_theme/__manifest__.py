@@ -4,7 +4,7 @@
     "name": "4U Theme",
     "summary": "The 4U look: black navbar with the company logo and a yellow line, yellow main "
     "buttons, readable dark-gold links, a branded login page, and a Home page with the user's apps as cards",
-    "version": "18.0.1.2.0",
+    "version": "18.0.1.3.0",
     "category": "Hidden",
     "license": "LGPL-3",
     "author": "4U Power Generation FZC",
