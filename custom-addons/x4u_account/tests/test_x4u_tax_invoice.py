@@ -101,3 +101,97 @@ class TestX4uTaxInvoice(TransactionCase):
         invoice = self._move(self.part)
         invoice.with_context(x4u_allow_manual_stock_invoice=True).action_post()
         self.assertEqual(invoice.state, "posted")
+
+    # §32: the delivery note first, then the tax invoice, without a sales order
+
+    def _picking(self, qty=1.0, partner=None, back=False):
+        """A delivery note typed by hand (``back``: a return of the customer)."""
+        warehouse = self.env["stock.warehouse"].search([("company_id", "=", self.company.id)], limit=1)
+        stock, customers = warehouse.lot_stock_id, self.env.ref("stock.stock_location_customers")
+        if not back:
+            self.env["stock.quant"]._update_available_quantity(self.part, stock, qty)
+        source, dest = (customers, stock) if back else (stock, customers)
+        picking = self.env["stock.picking"].create(
+            {
+                "partner_id": (partner or self.customer).id,
+                "picking_type_id": (warehouse.in_type_id if back else warehouse.out_type_id).id,
+                "location_id": source.id,
+                "location_dest_id": dest.id,
+                "move_ids": [
+                    Command.create(
+                        {
+                            "name": self.part.name,
+                            "product_id": self.part.id,
+                            "product_uom_qty": qty,
+                            "product_uom": self.part.uom_id.id,
+                            "location_id": source.id,
+                            "location_dest_id": dest.id,
+                        }
+                    )
+                ],
+            }
+        )
+        picking.action_confirm()
+        picking.move_ids.quantity = qty
+        picking.move_ids.picked = True
+        picking.button_validate()
+        self.assertEqual(picking.state, "done")
+        return picking
+
+    def test_delivered_without_an_order_is_invoiced(self):
+        self.part.standard_price = 80.0
+        delivery = self._picking()
+        cost = delivery.move_ids.stock_valuation_layer_ids.account_move_id.line_ids
+        self.assertEqual(sum(cost.mapped("debit")), 80.0, "the delivery note posts the cost")
+        invoice = self._move(self.part)
+        invoice.action_post()
+        self.assertEqual(invoice.state, "posted")
+        self.assertFalse(invoice.line_ids.filtered(lambda line: line.display_type == "cogs"), "no second cost")
+
+    def test_a_delivery_is_invoiced_once(self):
+        self._picking()
+        first, second = self._move(self.part), self._move(self.part)
+        with self.assertRaisesRegex(UserError, "no delivery note"):
+            (first | second).action_post()
+        first.action_post()
+        with self.assertRaisesRegex(UserError, "no delivery note"):
+            second.action_post()
+        first._reverse_moves(cancel=True)  # the first invoice was wrong: a new one can be made
+        second.action_post()
+        self.assertEqual(second.state, "posted")
+
+    def test_a_delivery_to_another_customer_does_not_count(self):
+        self._picking(partner=self.env["res.partner"].create({"name": "X4U Test Other Customer"}))
+        with self.assertRaisesRegex(UserError, "no delivery note"):
+            self._move(self.part).action_post()
+
+    def test_a_delivery_to_the_customers_address_counts(self):
+        site = self.env["res.partner"].create({"name": "Site", "type": "delivery", "parent_id": self.customer.id})
+        self._picking(partner=site)
+        invoice = self._move(self.part)
+        invoice.action_post()
+        self.assertEqual(invoice.state, "posted")
+
+    def test_what_came_back_is_not_invoiced(self):
+        self._picking(2.0)
+        self._picking(1.0, back=True)
+        invoice = self._move(self.part)
+        invoice.invoice_line_ids.quantity = 2
+        with self.assertRaisesRegex(UserError, "no delivery note"):
+            invoice.action_post()
+        invoice.invoice_line_ids.quantity = 1
+        invoice.action_post()
+        self.assertEqual(invoice.state, "posted")
+
+    def test_a_delivery_of_an_order_does_not_count(self):
+        """What an order delivered is invoiced from the order."""
+        delivery = self._picking()
+        order = self.env["sale.order"].create(
+            {
+                "partner_id": self.customer.id,
+                "order_line": [Command.create({"product_id": self.part.id, "product_uom_qty": 1, "price_unit": 100.0})],
+            }
+        )
+        delivery.move_ids.sale_line_id = order.order_line
+        with self.assertRaisesRegex(UserError, "no delivery note"):
+            self._move(self.part).action_post()

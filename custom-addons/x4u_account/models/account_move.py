@@ -5,7 +5,7 @@ from datetime import datetime
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 from odoo.osv import expression
-from odoo.tools import SQL
+from odoo.tools import SQL, float_compare
 
 from .account_payment import OPEN_PDC_STATES
 
@@ -66,24 +66,71 @@ class AccountMove(models.Model):
                 )
             )
 
+    def _x4u_delivered_not_invoiced(self, partner, product):
+        """Spec §32: the quantity of a stock product that left for the customer on delivery notes without a
+        sales order (what came back is taken off) and is on no confirmed hand-made invoice yet, in the
+        product's unit. Credit notes give their quantity back."""
+        self.ensure_one()
+        domain = [
+            ("company_id", "=", self.company_id.id),
+            ("product_id", "=", product.id),
+            ("state", "=", "done"),
+            ("sale_line_id", "=", False),
+            ("picking_id.partner_id.commercial_partner_id", "=", partner.id),
+        ]
+        moves = self.env["stock.move"].sudo().search(domain)
+        quantity = 0.0
+        for move in moves:
+            done = move.product_uom._compute_quantity(move.quantity, product.uom_id, round=False)
+            if move.location_dest_id.usage == "customer" and move.location_id.usage != "customer":
+                quantity += done
+            elif move.location_id.usage == "customer" and move.location_dest_id.usage != "customer":
+                quantity -= done
+        invoiced = self.env["account.move.line"].sudo().search([
+            ("company_id", "=", self.company_id.id),
+            ("product_id", "=", product.id),
+            ("parent_state", "=", "posted"),
+            ("display_type", "=", "product"),
+            ("move_id.move_type", "in", ("out_invoice", "out_refund")),
+            ("move_id.commercial_partner_id", "=", partner.id),
+            ("sale_line_ids", "=", False),
+        ])
+        for line in invoiced:
+            sign = 1 if line.move_id.move_type == "out_invoice" else -1
+            quantity -= sign * line.product_uom_id._compute_quantity(line.quantity, product.uom_id, round=False)
+        return quantity
+
     def _x4u_check_stock_lines(self):
         """Spec §26 T2 (the go-live review, 2026-12-05): on a customer invoice a stock product (a
         generator, an engine, a part) comes from its sales order line - Create Tax Invoice on the order -
         where the delivery takes it out of the stock and posts its cost. Typed on an invoice made by hand
-        it would post the revenue with nothing leaving the stock and no cost of sales."""
+        it would post the revenue with nothing leaving the stock and no cost of sales.
+        Spec §32 (the user, 2026-12-25): the delivery note may come first, without an order. It took the
+        goods out and posted their cost, so what it delivered to this customer is invoiced by hand."""
         if self.env.context.get("x4u_allow_manual_stock_invoice"):
             return
         lines = self.sudo().filtered(lambda move: move.move_type == "out_invoice").invoice_line_ids.filtered(
             lambda line: line.display_type == "product" and line.product_id.is_storable and not line.sale_line_ids
         )
-        if lines:
+        left = {}  # shared by the lines and the invoices confirmed together
+        refused = lines.browse()
+        for line in lines:
+            product, partner = line.product_id, line.move_id.commercial_partner_id
+            key = (line.company_id, partner, product)
+            if key not in left:
+                left[key] = line.move_id._x4u_delivered_not_invoiced(partner, product)
+            left[key] -= line.product_uom_id._compute_quantity(line.quantity, product.uom_id, round=False)
+            if float_compare(left[key], 0.0, precision_rounding=product.uom_id.rounding) < 0:
+                refused |= line
+        if refused:
             raise UserError(
                 _(
-                    "%(moves)s: %(products)s is a stock product, so it is invoiced from its sales order "
-                    "(Create Tax Invoice on the order), where its delivery takes it out of the stock and posts "
-                    "its cost. Remove the line here, or make the invoice from the order.",
-                    moves=", ".join(lines.move_id.mapped("display_name")),
-                    products=", ".join(sorted(set(lines.product_id.mapped("display_name")))),
+                    "%(moves)s: %(products)s is a stock product and no delivery note to %(partners)s covers this "
+                    "quantity, or it is invoiced already. Validate the delivery note first, or make the invoice "
+                    "from the sales order (Create Tax Invoice on the order).",
+                    moves=", ".join(refused.move_id.mapped("display_name")),
+                    products=", ".join(sorted(set(refused.product_id.mapped("display_name")))),
+                    partners=", ".join(sorted(set(refused.move_id.commercial_partner_id.mapped("display_name")))),
                 )
             )
 
