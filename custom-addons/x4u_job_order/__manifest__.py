@@ -4,7 +4,7 @@
     "name": "4U Job Orders",
     "summary": "Generator Job Orders: status, parts tracking, material "
     "requests, timeline of every step and where the delay is",
-    "version": "18.0.1.34.0",
+    "version": "18.0.1.35.0",
     "category": "Manufacturing/Manufacturing",
     # AGPL-3 because it depends on x4u_generator (AGPL-3).
     "license": "AGPL-3",
@@ -43,6 +43,8 @@
         # Spec v0.12: the order's one Job Order; its action is on the menus of the next file.
         "views/x4u_job_order_views.xml",
         "views/mrp_production_views.xml",
+        # Spec §0.19: Sale Type - a Generator Order or a Direct Sale from stock.
+        "views/x4u_direct_sale_views.xml",
         "views/other_views.xml",
         # Spec §0.17: an item's history (Moves History, History on a serial).
         "views/stock_history_views.xml",

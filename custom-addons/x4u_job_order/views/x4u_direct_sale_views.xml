@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Spec §0.19 (the user, 2026-12-22): a generator (Job Order, purchases, the Accountant's check)
+         and a material sold from stock are two kinds of sale, chosen at the top of the quotation. -->
+    <record id="view_order_form_x4u_direct" model="ir.ui.view">
+        <field name="name">sale.order.form.x4u.direct</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <!-- After x4u_sale's and this module's changes to the same form. -->
+        <field name="priority">30</field>
+        <field name="arch" type="xml">
+            <xpath expr="//group[@name='partner_details']/field[@name='partner_id']" position="before">
+                <field name="x4u_sale_type" widget="radio" options="{'horizontal': true}"
+                       readonly="x4u_stage != 'quotation'"/>
+            </xpath>
+
+            <!-- One button, no customer PO and no Accountant's check -->
+            <xpath expr="//button[@name='action_x4u_accept']" position="before">
+                <button name="action_x4u_confirm_direct" type="object" string="Confirm Direct Sale" class="btn-primary"
+                        groups="sales_team.group_sale_salesman,account.group_account_invoice"
+                        invisible="x4u_sale_type != 'direct' or x4u_stage != 'quotation'"
+                        help="The goods are reserved from the stock and the delivery is ready for the Storekeeper."/>
+            </xpath>
+            <xpath expr="//button[@name='action_x4u_accept']" position="attributes">
+                <attribute name="invisible">x4u_sale_type == 'direct' or x4u_stage != 'quotation'</attribute>
+            </xpath>
+            <xpath expr="//header/field[@name='x4u_stage'][@widget='statusbar']" position="attributes">
+                <attribute name="invisible">x4u_sale_type == 'direct'</attribute>
+            </xpath>
+            <xpath expr="//header/field[@name='x4u_stage'][@widget='statusbar']" position="after">
+                <field name="x4u_stage" widget="statusbar" statusbar_visible="quotation,confirmed"
+                       invisible="x4u_sale_type != 'direct'"/>
+            </xpath>
+
+            <!-- What is in stock, ticked Sales or not; never a generator -->
+            <xpath expr="//field[@name='order_line']/list/field[@name='product_template_id']" position="attributes">
+                <attribute name="domain">['|', '&amp;', ('type', '=', 'service'), ('sale_ok', '=', True), '&amp;', '&amp;', ('is_storable', '=', True), ('x4u_is_generator', '=', False), ('qty_available', '&gt;', 0)] if parent.x4u_sale_type == 'direct' else [('sale_ok', '=', True)]</attribute>
+            </xpath>
+            <xpath expr="//field[@name='order_line']/list/field[@name='product_id']" position="attributes">
+                <attribute name="domain">['|', '&amp;', ('type', '=', 'service'), ('sale_ok', '=', True), '&amp;', '&amp;', ('is_storable', '=', True), ('x4u_is_generator', '=', False), ('qty_available', '&gt;', 0)] if parent.x4u_sale_type == 'direct' else [('sale_ok', '=', True)]</attribute>
+            </xpath>
+            <xpath expr="//field[@name='order_line']/form//field[@name='product_id']" position="attributes">
+                <attribute name="domain">['|', '&amp;', ('type', '=', 'service'), ('sale_ok', '=', True), '&amp;', '&amp;', ('is_storable', '=', True), ('x4u_is_generator', '=', False), ('qty_available', '&gt;', 0)] if parent.x4u_sale_type == 'direct' else [('sale_ok', '=', True), ('type', '!=', 'combo')]</attribute>
+            </xpath>
+
+            <!-- The generator's columns and page mean nothing on a material -->
+            <xpath expr="//field[@name='order_line']/list/field[@name='x4u_supply']" position="attributes">
+                <attribute name="column_invisible">parent.x4u_sale_type == 'direct'</attribute>
+            </xpath>
+            <xpath expr="//field[@name='order_line']/list/field[@name='x4u_extras']" position="attributes">
+                <attribute name="column_invisible">parent.x4u_sale_type == 'direct'</attribute>
+            </xpath>
+            <xpath expr="//field[@name='order_line']/list/field[@name='x4u_extras_price']" position="attributes">
+                <attribute name="column_invisible">parent.x4u_sale_type == 'direct'</attribute>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="sale_order_tree_x4u_direct" model="ir.ui.view">
+        <field name="name">sale.order.list.x4u.direct</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.sale_order_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='name']" position="after">
+                <field name="x4u_sale_type" widget="badge" optional="show" decoration-info="x4u_sale_type == 'direct'"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_sales_order_filter_x4u_direct" model="ir.ui.view">
+        <field name="name">sale.order.search.x4u.direct</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_sales_order_filter"/>
+        <field name="arch" type="xml">
+            <xpath expr="//filter[@name='my_sale_orders_filter']" position="before">
+                <filter name="x4u_type_generator" string="Generator Orders" domain="[('x4u_sale_type', '=', 'generator')]"/>
+                <filter name="x4u_type_direct" string="Direct Sales" domain="[('x4u_sale_type', '=', 'direct')]"/>
+                <separator/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="action_x4u_direct_sales" model="ir.actions.act_window">
+        <field name="name">Direct Sales</field>
+        <field name="res_model">sale.order</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="domain">[('x4u_sale_type', '=', 'direct')]</field>
+        <field name="context">{'default_x4u_sale_type': 'direct'}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Sell a material from the stock</p>
+            <p>An engine, a CKD, a genset body... No Job Order and no purchase: Confirm Direct Sale, the Storekeeper
+               delivers it, the Accountant makes the tax invoice.</p>
+        </field>
+    </record>
+    <menuitem id="menu_x4u_direct_sales" name="Direct Sales" parent="sale.sale_order_menu"
+              action="action_x4u_direct_sales" sequence="15" groups="sales_team.group_sale_salesman"/>
+</odoo>

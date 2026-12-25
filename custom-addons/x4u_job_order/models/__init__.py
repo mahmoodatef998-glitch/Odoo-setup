@@ -9,6 +9,7 @@ from . import stock_rule
 from . import stock_warehouse
 from . import purchase_order
 from . import sale_order
+from . import sale_order_direct
 from . import x4u_generator
 from . import x4u_job_order_ckd
 from . import x4u_job_order_deliver
