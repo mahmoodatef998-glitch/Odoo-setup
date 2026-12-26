@@ -4,7 +4,7 @@
     "name": "4U Roles",
     "summary": "One role per job (Salesperson, Storekeeper, General Manager...): "
     "the admin gives each user one role and gets the right permissions",
-    "version": "18.0.1.0.13",
+    "version": "18.0.1.0.14",
     "category": "Hidden",
     # AGPL-3 because it depends on quality_control_oca (AGPL-3).
     "license": "AGPL-3",
@@ -20,6 +20,8 @@
         # Accounting, Time Off and payroll are part of the General Manager / Accountant roles.
         "hr_holidays",
         "payroll",
+        # The Accountant corrects the fingerprints and approves the extra hours.
+        "hr_attendance",
         # Accounts on invitation only, no free sign-up from the login page.
         "auth_signup",
     ],

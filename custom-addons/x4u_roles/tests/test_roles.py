@@ -90,6 +90,7 @@ ROLES = {
             "account.group_account_user",
             "payroll.group_payroll_manager",
             "hr.group_hr_user",
+            "hr_attendance.group_hr_attendance_manager",
             "base.group_partner_manager",
         },
         {"purchase.group_purchase_user", "sales_team.group_sale_salesman", "hr.group_hr_manager"},

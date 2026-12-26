@@ -29,6 +29,8 @@ The server address, passwords and the domain live only on the server (`/opt/odoo
     Odoo inside the container, not through the internet.
   - Company logo and report colors (primary #1A1A1A, secondary #8C7000, a readable dark gold of
     the logo's #FFDE59); the logo file is kept in `private/branding/` (git-ignored).
+  - Attendance (`hr_attendance`, 2026-12-26) on `odoo4u` and `focus`: no check-in from the Odoo bar, extra hours count
+    only once approved; the Accountant role manages it (`x4u_roles` 18.0.1.0.14).
   - No free sign-up from the login page: `x4u_roles` 18.0.1.0.9 sets
     `auth_signup.invitation_scope = b2b` (Odoo's `auth_signup` opens b2c when it installs).
 
