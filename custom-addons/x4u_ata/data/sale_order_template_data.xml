@@ -1,17 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <data noupdate="1">
-        <!-- Default quotation for a panel. The terms are 4U's text until ATA gives its own. -->
+        <!-- Default quotation for a panel. ATA's own terms, from its Terms and Conditions sheet. -->
         <record id="template_panel_supply" model="sale.order.template">
             <field name="name">Panel Supply</field>
             <field name="number_of_days">30</field>
             <field name="note" type="html">
                 <p><strong>1. Payment Terms</strong><br/>Fifty percent (50%) of the total order value is payable in advance upon order confirmation. The remaining balance shall be settled prior to delivery, following notification that the products are ready.</p>
-                <p><strong>2. Warranty</strong><br/>12 months from the date of delivery.</p>
-                <p><strong>3. Taxes</strong><br/>Prices in the UAE are subject to VAT at 5%. Export prices are VAT 0%; import duties and taxes in the country of destination are borne by the Customer.</p>
-                <p><strong>4. Validity</strong><br/>This offer is valid for 30 days. Due to the continuous changes in the prices of the materials and components we purchase, resulting from current market conditions, we are unable to hold prices for a longer period.</p>
-                <p><strong>5. Scope</strong><br/>Freight, installation, testing &amp; commissioning are not included and will be quoted after approval.</p>
-                <p><em>In line with continuous product development, we reserve the right to modify specifications without prior notice, ensuring an equal or superior level of quality and efficiency.</em></p>
+                <p><strong>2. Warranty</strong><br/>The products are warranted for a period of one (1) year or one thousand (1,000) working hours, whichever occurs first, commencing from the date of delivery.</p>
+                <p><strong>3. Delivery</strong><br/>Delivery will be made within ten (10) to twelve (12) working days from the date of receipt of the confirmed Local Purchase Order (LPO) and the advance payment, subject to prior booking.</p>
+                <p><strong>4. Value Added Tax (VAT)</strong><br/>All prices quoted are exclusive of Value Added Tax (VAT) and any other applicable taxes in the United Arab Emirates. Such taxes shall be borne by the Customer and paid to the Supplier at the prevailing rate.<br/>To claim VAT reimbursement, the Customer must submit the following documents within four (4) weeks from the delivery date:<br/>i. Customs Exit/Entry Certificate<br/>ii. Bill of Entry (Customs Declaration)<br/>iii. Bill of Lading</p>
             </field>
         </record>
         <record id="template_option_installation" model="sale.order.template.option">

@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ATA's letterhead on everything it prints. The documents (quotation, order, pro-forma, tax invoice,
+     receipt, PO, delivery slip, statement, payslip) take x4u_reports's layout: here its top is ATA's own
+     picture and its colours are ATA's. The accounting reports and lists have headers of their own: the
+     same picture goes on top of them. -->
+<odoo>
+    <record id="paperformat_letterhead" model="report.paperformat">
+        <field name="name">ATA Letterhead (A4)</field>
+        <field name="format">A4</field>
+        <field name="orientation">Portrait</field>
+        <field name="margin_top">41</field>
+        <field name="margin_bottom">32</field>
+        <field name="margin_left">10</field>
+        <field name="margin_right">10</field>
+        <field name="header_line" eval="False"/>
+        <field name="header_spacing">35</field>
+        <field name="dpi">90</field>
+    </record>
+
+    <template id="letterhead_picture">
+        <div t-attf-class="o_ata_head #{picture_class or ''}">
+            <img t-att-src="image_data_uri(company.x4u_lh_header)" alt="Letterhead"/>
+            <span t-if="company.vat" class="o_ata_trn">TRN : <t t-out="company.vat"/></span>
+        </div>
+    </template>
+
+    <template id="letterhead_header" inherit_id="x4u_reports.x4u_letterhead_header">
+        <xpath expr="//table[hasclass('o_x4u_lh_top')]" position="attributes">
+            <attribute name="t-if">not company.x4u_lh_header</attribute>
+        </xpath>
+        <xpath expr="//div[hasclass('o_x4u_lh_contact')]" position="attributes">
+            <attribute name="t-if">not company.x4u_lh_header</attribute>
+        </xpath>
+        <xpath expr="//div[hasclass('o_x4u_lh_rule')]" position="attributes">
+            <attribute name="t-if">not company.x4u_lh_header</attribute>
+        </xpath>
+        <xpath expr="//table[hasclass('o_x4u_lh_top')]" position="before">
+            <t t-if="company.x4u_lh_header" t-call="x4u_ata.letterhead_picture"/>
+        </xpath>
+    </template>
+
+    <template id="external_layout_ata" inherit_id="x4u_reports.external_layout_x4u">
+        <xpath expr="//div[contains(@t-attf-class, 'header o_company')]" position="attributes">
+            <attribute name="t-attf-class" add="o_ata" separator=" "/>
+        </xpath>
+        <xpath expr="//div[contains(@t-attf-class, 'article o_report_layout_x4u')]" position="attributes">
+            <attribute name="t-attf-class" add="o_ata" separator=" "/>
+        </xpath>
+        <xpath expr="//div[contains(@t-attf-class, 'footer o_company')]" position="attributes">
+            <attribute name="t-attf-class" add="o_ata" separator=" "/>
+        </xpath>
+    </template>
+
+    <!-- Odoo's plain layout: production order, picking list, MIS reports (P&L, balance sheet, cash flow). -->
+    <template id="internal_layout_ata" inherit_id="web.internal_layout">
+        <xpath expr="//div[hasclass('header')]/div[hasclass('row')]" position="before">
+            <t t-if="company.x4u_lh_header" t-call="x4u_ata.letterhead_picture"/>
+        </xpath>
+    </template>
+
+    <!-- The overviews of a BoM and of a production order: across, without a header in Odoo. -->
+    <template id="bom_overview_ata" inherit_id="mrp.report_bom_structure">
+        <xpath expr="//t[@t-foreach='docs']" position="before">
+            <div t-if="res_company.x4u_lh_header" class="header">
+                <t t-call="x4u_ata.letterhead_picture">
+                    <t t-set="company" t-value="res_company"/>
+                    <t t-set="picture_class" t-value="'o_ata_head_page'"/>
+                </t>
+            </div>
+        </xpath>
+    </template>
+    <template id="mo_overview_ata" inherit_id="mrp.report_mo_overview">
+        <xpath expr="//t[@t-foreach='docs']" position="before">
+            <div t-if="res_company.x4u_lh_header" class="header">
+                <t t-call="x4u_ata.letterhead_picture">
+                    <t t-set="company" t-value="res_company"/>
+                    <t t-set="picture_class" t-value="'o_ata_head_page'"/>
+                </t>
+            </div>
+        </xpath>
+    </template>
+
+    <!-- General Ledger, Trial Balance, Open Items, Aged Balance, VAT (Print). -->
+    <template id="financial_layout_ata" inherit_id="account_financial_report.internal_layout">
+        <xpath expr="//t[@t-out='0']" position="before">
+            <t t-set="company" t-value="res_company"/>
+            <t t-if="company.x4u_lh_header" t-call="x4u_ata.letterhead_picture">
+                <t t-set="picture_class" t-value="'o_ata_head_page'"/>
+            </t>
+        </xpath>
+    </template>
+
+    <!-- The lists in PDF (Download) and Stock Value: on every page, across. Two papers: wkhtmltopdf puts the
+         header of a list (a page of its own) above the table by its height, and the header of an Odoo
+         report at margin_top - header_spacing from the top. -->
+    <record id="paperformat_list" model="report.paperformat">
+        <field name="name">ATA List (A4 Landscape)</field>
+        <field name="format">A4</field>
+        <field name="orientation">Landscape</field>
+        <field name="margin_top">43</field>
+        <field name="margin_bottom">14</field>
+        <field name="margin_left">10</field>
+        <field name="margin_right">10</field>
+        <field name="header_line" eval="False"/>
+        <field name="header_spacing">3</field>
+        <field name="dpi">90</field>
+    </record>
+    <record id="paperformat_stock_value" model="report.paperformat">
+        <field name="name">ATA Stock Value (A4 Landscape)</field>
+        <field name="format">A4</field>
+        <field name="orientation">Landscape</field>
+        <field name="margin_top">43</field>
+        <field name="margin_bottom">14</field>
+        <field name="margin_left">10</field>
+        <field name="margin_right">10</field>
+        <field name="header_line" eval="False"/>
+        <field name="header_spacing">37</field>
+        <field name="dpi">90</field>
+    </record>
+    <record id="x4u_account.action_report_x4u_list" model="ir.actions.report">
+        <field name="paperformat_id" ref="paperformat_list"/>
+    </record>
+    <record id="x4u_account.action_report_x4u_stock_value_pdf" model="ir.actions.report">
+        <field name="paperformat_id" ref="paperformat_stock_value"/>
+    </record>
+    <template id="list_style_ata" inherit_id="x4u_account.x4u_list_style">
+        <xpath expr="//style" position="after">
+            <style>
+                .o_x4u_list th { background-color: #0047AB; color: #FFFFFF; border-color: #0047AB; }
+                .o_ata_head { position: relative; width: 620px; margin: 0 auto 6px auto; }
+                .o_ata_head img { display: block; width: 100%; }
+                .o_ata_trn { position: absolute; left: 19.3%; top: 79.3%; font-size: 9px; line-height: 1; color: #3C3C50; white-space: nowrap; font-family: Roboto, sans-serif; }
+            </style>
+        </xpath>
+    </template>
+    <template id="list_head_ata" inherit_id="x4u_account.x4u_list_head">
+        <xpath expr="//table[hasclass('o_x4u_list_head')]" position="before">
+            <t t-set="company" t-value="table['company']"/>
+            <t t-if="company.x4u_lh_header" t-call="x4u_ata.letterhead_picture"/>
+        </xpath>
+    </template>
+</odoo>

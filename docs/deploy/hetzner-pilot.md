@@ -105,6 +105,11 @@ x4u_generator, x4u_setup_4u, x4u_job_order, x4u_roles>`, then `-i x4u_ata`; admi
 odoo4u's admin (its hash, never shown) before the site opened; the 716 items and stock from Focus by the
 git-ignored `private/ata/stock/load_items.py`. In the nightly backup (02:45, below).
 
+Its letterhead (x4u_ata 1.1): copy `ata-letterhead.png`, `ata-letterhead.json` and `ata-logo.png` to
+`/opt/odoo4u/private/branding/` (owner uid 100, chmod 600), then `docker compose run --rm -T -v
+/opt/odoo4u/private/branding:/tmp/x4u_branding:ro web odoo shell -d ata --no-http <
+scripts/set_ata_letterhead.py`. The TRN prints once it is on the company (Settings > Companies > Tax ID).
+
 ## Every day
 - 02:30 `deploy/backup-daily.sh` (root crontab): `scripts/backup.ps1` → `/opt/odoo4u/backups`,
   kept 14 days. 02:45 the same for ATA (`deploy/backup-daily.sh ata`, since 2026-12-22). Plus Hetzner's daily server image.

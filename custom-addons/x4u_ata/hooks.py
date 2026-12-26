@@ -85,6 +85,12 @@ def set_numbering(env):
         )
 
 
+def set_report_names(env):
+    """The management reports come from x4u_account as "4U Balance Sheet": they are ATA's here."""
+    for report in env["mis.report.instance"].search([("name", "=like", "4U %")]):
+        report.name = "ATA" + report.name.removeprefix("4U")
+
+
 def post_init_hook(env):
     company = env.company
     remove_default_pricelist(env)
@@ -105,5 +111,6 @@ def post_init_hook(env):
     env.ref("stock.route_warehouse0_mto").active = True
     warehouse.pbm_mto_pull_id.procure_method = "mts_else_mto"
     env.ref("sales_team.team_sales_department").name = "ATA Sales"
+    set_report_names(env)
     for xmlid in ("product_installation", "product_transport"):
         env.ref("x4u_ata." + xmlid).product_tmpl_id.x4u_price_on_request = True

@@ -246,7 +246,9 @@ def _monthly_pl(env, company, day=None):
     start, end = dates["date_from"], dates["date_to"]
     name = MONTHLY_PL_NAME % (end.year if start.year == end.year else "%s-%s" % (start.year, end.year))
     Instance = env["mis.report.instance"].sudo()
-    instance = Instance.search([("name", "=", name), ("company_id", "in", (company.id, False))], limit=1)
+    # "ATA Monthly P&L 2026" is the same report under the other company's name.
+    same = "%" + name.removeprefix("4U")
+    instance = Instance.search([("name", "=like", same), ("company_id", "in", (company.id, False))], limit=1)
     if instance:
         return instance
     periods = []
@@ -305,7 +307,7 @@ def _budget_report(env, company):
         }
     )
     Instance = env["mis.report.instance"].sudo()
-    if Instance.search_count([("name", "=", BUDGET_REPORT_NAME), ("company_id", "in", (company.id, False))]):
+    if Instance.search_count([("name", "=like", "%" + BUDGET_REPORT_NAME.removeprefix("4U")), ("company_id", "in", (company.id, False))]):
         return
     ytd = {"mode": "relative", "type": "m", "offset": 0, "is_ytd": True}
     instance = Instance.create(

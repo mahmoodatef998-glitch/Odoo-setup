@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_company_form_ata" model="ir.ui.view">
+        <field name="name">res.company.form.x4u.ata</field>
+        <field name="model">res.company</field>
+        <field name="inherit_id" ref="x4u_reports.view_company_form_x4u_reports"/>
+        <field name="arch" type="xml">
+            <page name="x4u_letterhead" position="attributes">
+                <attribute name="string">Letterhead</attribute>
+            </page>
+            <page name="x4u_letterhead" position="inside">
+                <group>
+                    <field name="x4u_lh_header" widget="image" options="{'size': [0, 90]}"/>
+                </group>
+            </page>
+        </field>
+    </record>
+</odoo>

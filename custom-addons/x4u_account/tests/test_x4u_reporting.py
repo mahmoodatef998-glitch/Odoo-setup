@@ -170,7 +170,7 @@ class TestX4uReporting(TransactionCase):
 
     # R2: this year's budget and the P&L against it: Actual, Budget, Variance = Actual - Budget
     def test_budget_report(self):
-        instance = self.env["mis.report.instance"].search([("name", "=", BUDGET_REPORT_NAME)], limit=1)
+        instance = self.env["mis.report.instance"].search([("name", "=like", "%" + BUDGET_REPORT_NAME.removeprefix("4U"))], limit=1)
         self.assertTrue(instance, "made with this year's budget")
         actual, planned, variance = instance.period_ids.sorted("sequence")
         self.assertEqual((planned.source, variance.source), ("mis_budget_by_account", "cmpcol"))

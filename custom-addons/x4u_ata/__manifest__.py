@@ -3,8 +3,8 @@
 {
     "name": "ATA",
     "summary": "ATA's own setup: panels made from their parts and kept in stock as finished products "
-    "with a serial, the signatures of the sections before a panel is closed, numbering, roles",
-    "version": "18.0.1.0.0",
+    "with a serial, the signatures of the sections before a panel is closed, numbering, roles, ATA's letterhead",
+    "version": "18.0.1.1.0",
     "category": "Manufacturing/Manufacturing",
     # AGPL-3 because it depends on quality_control_oca (AGPL-3).
     "license": "AGPL-3",
@@ -15,6 +15,8 @@
         "x4u_sale",
         "x4u_purchase",
         "x4u_account",
+        "x4u_reports",
+        "account_financial_report",
         "sale_mrp",
         "purchase_mrp",
         "purchase_request",
@@ -35,7 +37,12 @@
         "data/res_users_role_data.xml",
         "data/menu_data.xml",
         "views/mrp_production_views.xml",
+        "views/res_company_views.xml",
+        "report/letterhead_templates.xml",
     ],
+    "assets": {
+        "web.report_assets_common": ["x4u_ata/static/src/scss/letterhead.scss"],
+    },
     "post_init_hook": "post_init_hook",
     "installable": True,
 }

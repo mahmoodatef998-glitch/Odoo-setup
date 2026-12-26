@@ -1,0 +1,106 @@
+// ATA's letterhead: its picture on top of every page and its blue in the place of 4U's yellow and gold
+// (x4u_reports/static/src/scss/x4u_letterhead.scss). wkhtmltopdf: blocks only.
+$ata-blue: #0047ab;
+$ata-sky: #7ecbe9;
+$ata-ink: #3c3c50;
+
+.o_ata_head {
+    position: relative;
+
+    img {
+        display: block;
+        width: 100%;
+    }
+
+    // In the place the paper keeps for it, under PO BOX.
+    .o_ata_trn {
+        position: absolute;
+        left: 19.3%;
+        top: 79.3%;
+        font-family: Roboto, sans-serif;
+        font-size: 10.5px;
+        line-height: 1;
+        color: $ata-ink;
+        white-space: nowrap;
+    }
+}
+
+// On top of the first page of a report with Odoo's plain layout.
+.o_ata_head_page {
+    max-width: 718px;
+    margin: 0 auto 14px auto;
+}
+
+.header.o_ata .o_x4u_lh_watermark {
+    top: 430px;
+
+    img {
+        width: 505px;
+    }
+}
+
+.footer.o_ata {
+    // The picture of the brands has the paper's line on top.
+    .o_x4u_lh_rule {
+        display: none;
+    }
+
+    img.o_x4u_lh_brands {
+        width: 100%;
+        margin: 0;
+    }
+}
+
+div.article.o_report_layout_x4u.o_ata {
+    h1,
+    h2,
+    h3,
+    h4 {
+        color: $ata-blue;
+    }
+
+    h2:after {
+        background-color: $ata-sky;
+    }
+
+    #informations strong {
+        color: $ata-blue;
+    }
+
+    .address div[name="address"] {
+        border-left-color: $ata-sky;
+    }
+
+    .address div[name="information_block"] {
+        border-left-color: $ata-blue;
+    }
+
+    table.table:not(.o_ignore_layout_styling) {
+        thead th {
+            color: $ata-blue;
+            border-bottom-color: $ata-blue;
+        }
+
+        tr.o_line_section td {
+            color: $ata-blue;
+        }
+    }
+
+    table.o_total_table:not(.o_ignore_layout_styling) tr.o_total td {
+        background-color: $ata-blue;
+    }
+
+    // The statement of account has its colours in the page (x4u_account).
+    .o_x4u_st {
+        .o_x4u_st_boxes .o_x4u_st_last td,
+        .o_x4u_st_lines th {
+            background-color: $ata-blue;
+            border-color: $ata-blue;
+            color: #fff;
+        }
+
+        .o_x4u_st_lines .o_x4u_st_total td {
+            border-top-color: $ata-blue;
+        }
+    }
+}
