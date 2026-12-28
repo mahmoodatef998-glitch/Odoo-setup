@@ -47,7 +47,7 @@ class ProductProduct(models.Model):
         """Spec v0.20: an alternator that is not in the list yet is made from its name on the CKD line."""
         if not self.env.context.get("x4u_new_alternator"):
             return super().name_create(name)
-        name = name.strip()
+        name = " ".join(name.split())
         category = self.env.ref("x4u_setup_base.categ_alternators")
         product = self.search(
             [("categ_id", "child_of", category.id), "|", ("name", "=ilike", name), ("default_code", "=ilike", name)], limit=1
@@ -159,6 +159,24 @@ class ProductTemplate(models.Model):
             values.update({name: value for name, value in alternator.items() if name in fields_list})
         return values
 
+    def _x4u_clean_alternators(self, xmlids=("x4u_setup_base.categ_alternators",)):
+        """The user, 2026-12-28 (spec v0.21): a name pasted from Excel brings a tab or spaces at its end,
+        and they went into the code of its CKD too."""
+        categories = self.env["product.category"].browse(
+            [category.id for category in (self.env.ref(xmlid, raise_if_not_found=False) for xmlid in xmlids) if category]
+        )
+        paths = tuple(category.parent_path for category in categories if category.parent_path)
+        for template in self:
+            if not paths or not (template.categ_id.parent_path or "").startswith(paths):
+                continue
+            clean = {
+                name: " ".join(template[name].split())
+                for name in ("name", "default_code")
+                if template[name] and template[name] != " ".join(template[name].split())
+            }
+            if clean:
+                template.write(clean)
+
     @api.model
     def _x4u_rename_canopies(self):
         """The user, 2026-12-22: "Silent Canopy" is in every generator's name too, so a search for it
@@ -234,6 +252,8 @@ class ProductTemplate(models.Model):
         res = super().write(vals)
         if vals.get("x4u_built_from_ckd"):
             self._x4u_make_ckd_products()
+        if vals.keys() & {"name", "default_code", "categ_id"}:
+            self._x4u_clean_alternators()
         return res
 
     def _x4u_make_ckd_products(self):
@@ -282,7 +302,9 @@ class ProductTemplate(models.Model):
             # Odoo fills the default "none" in before this point (a product.product create).
             if vals.get("is_storable") and vals.get("tracking", "none") == "none" and self._x4u_serial_category(categ):
                 vals["tracking"] = "serial"
-        return super().create(vals_list)
+        templates = super().create(vals_list)
+        templates._x4u_clean_alternators()
+        return templates
 
     @api.onchange("categ_id", "is_storable")
     def _onchange_x4u_engine_serial(self):

@@ -173,6 +173,33 @@ class TestX4uCustomerAdvances(TransactionCase):
         self.assertEqual(advance.payment_state, "paid")
         self.assertEqual(invoice.amount_residual, 36750.0)
 
+    def test_reset_advance_invoice_takes_its_payment_back(self):
+        """The user, 2026-12-28 (spec §33): the advance tax invoice itself reset (cancelled too) and
+        confirmed again was left Not Paid beside its payment."""
+        order = self._sell()
+        payment = order.x4u_advance_payment_ids
+        advance = payment.x4u_advance_invoice_id
+        advance.button_draft()
+        advance.action_post()
+        self.assertEqual(advance.payment_state, "paid", "before the tax invoice of the goods")
+        invoice = self._tax_invoice(order)
+        advance.button_draft()
+        advance.button_cancel()
+        advance.button_draft()
+        advance.action_post()
+        self.env.invalidate_all()
+        self.assertEqual(advance.payment_state, "paid", "after it too")
+        self.assertEqual(advance.amount_residual, 0.0)
+        self.assertEqual(payment.x4u_advance_invoice_id, advance, "the same invoice, not a second one")
+        self.assertEqual(invoice.amount_residual, 36750.0)
+        self.assertEqual(_balance(self.env, self.receivable, self.customer), 36750.0)
+        self.assertEqual(self._vat(), 2500.0)
+        # Its payment reset: nothing to take back.
+        payment.action_draft()
+        advance.button_draft()
+        advance.action_post()
+        self.assertEqual(advance.payment_state, "not_paid")
+
     def test_old_advance_gets_its_tax_invoice(self):
         """An advance received before (on 216001, no VAT) gets its tax invoice on the upgrade
         (migration 18.0.1.19.0), through a transfer entry."""

@@ -94,6 +94,16 @@ class TestFewerSteps(X4uJobOrderCommon):
         Alternator = self.env["product.product"].with_user(buyer).with_context(x4u_new_alternator=True)
         alternator = Alternator.browse(Alternator.name_create("Mecc Alte ECO38-2SN")[0])
         self.assertEqual(Alternator.name_create("mecc alte eco38-2sn")[0], alternator.id, "not made twice")
+        # Create and edit, with a name pasted from Excel (spec v0.21).
+        pasted = Alternator.create({"name": "Leroy-Somer  TAL-042 F\t "})
+        self.env.invalidate_all()  # the next request, as on the screen
+        self.assertEqual(pasted.name, "Leroy-Somer TAL-042 F")
+        self.assertEqual(Alternator.name_create("leroy-somer TAL-042 F\t")[0], pasted.id)
+        ckd = self.engine._x4u_ckd_for(self.engine, pasted)
+        self.assertTrue(ckd.default_code.endswith("-Leroy-Somer TAL-042 F"))
+        pasted.name = "Leroy-Somer TAL-044\t"
+        self.env.invalidate_all()
+        self.assertEqual(pasted.name, "Leroy-Somer TAL-044")
         self.assertEqual(alternator.categ_id, self.env.ref("x4u_setup_base.categ_alternators"))
         self.assertTrue(alternator.is_storable and alternator.purchase_ok and alternator.purchase_request)
         self.assertEqual(alternator.route_ids, self.env.ref("purchase_stock.route_warehouse0_buy") | self.env.ref("stock.route_warehouse0_mto"))

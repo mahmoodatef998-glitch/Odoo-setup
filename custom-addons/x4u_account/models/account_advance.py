@@ -15,6 +15,8 @@ on 216001 (before this) gets its tax invoice the same way, through a transfer en
 from odoo import Command, _, api, fields, models
 from odoo.tools import format_amount
 
+from odoo.addons.x4u_sale.models.x4u_sale_proforma import POSTED_PAYMENT_STATES
+
 from .account_payment_method import PDC
 
 
@@ -32,6 +34,22 @@ class AccountMove(models.Model):
         "account.payment", string="Advance Of", copy=False, index="btree_not_null", readonly=True,
         help="On an advance transfer: the payment whose advance this entry takes to the customer's or vendor's account.",
     )
+
+    def _post(self, soft=True):
+        posted = super()._post(soft)
+        posted._x4u_relink_advance_payments()
+        return posted
+
+    def _x4u_relink_advance_payments(self):
+        """The user, 2026-12-28 (spec §33): an advance tax invoice reset to draft lets its payment go;
+        confirmed again, it takes it back. The first time its payment is linked after it is posted
+        (_x4u_make_advance_invoice), so there is nothing to find here."""
+        Payment = self.env["account.payment"].sudo()
+        for invoice in self.filtered(
+            lambda move: move.state == "posted" and move.move_type == "out_invoice" and move.payment_state in ("not_paid", "partial")
+        ):
+            payments = Payment.search([("x4u_advance_invoice_id", "=", invoice.id), ("state", "in", POSTED_PAYMENT_STATES)])
+            invoice._x4u_assign_payments(payments, lambda payment: payment.x4u_proforma_id.name)
 
 
 class AccountPayment(models.Model):
