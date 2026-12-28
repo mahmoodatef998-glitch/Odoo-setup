@@ -1,6 +1,6 @@
 from odoo import Command
 from odoo.exceptions import UserError
-from odoo.tests import new_test_user, tagged
+from odoo.tests import Form, new_test_user, tagged
 
 from .common import X4uJobOrderCommon
 
@@ -86,6 +86,76 @@ class TestFewerSteps(X4uJobOrderCommon):
         self.assertEqual(self._lots(ckd).mapped("name"), ["X4U-CKD-E1"], "one serial, the engine's")
         with self.assertRaisesRegex(UserError, "confirmed"):
             order.order_line.write({"x4u_ckd_alternator_id": self.alt_aqt.id})
+
+    # Spec v0.20 (the user, 2026-12-28): CKD ticked under Deliver To, and a new alternator made there
+    def test_ckd_order_with_a_new_alternator(self):
+        buyer = self.buyer
+        buyer.write({"groups_id": [Command.link(self.env.ref("product.group_product_manager").id), Command.link(self.env.ref("stock.group_stock_user").id)]})
+        Alternator = self.env["product.product"].with_user(buyer).with_context(x4u_new_alternator=True)
+        alternator = Alternator.browse(Alternator.name_create("Mecc Alte ECO38-2SN")[0])
+        self.assertEqual(Alternator.name_create("mecc alte eco38-2sn")[0], alternator.id, "not made twice")
+        self.assertEqual(alternator.categ_id, self.env.ref("x4u_setup_base.categ_alternators"))
+        self.assertTrue(alternator.is_storable and alternator.purchase_ok and alternator.purchase_request)
+        self.assertEqual(alternator.route_ids, self.env.ref("purchase_stock.route_warehouse0_buy") | self.env.ref("stock.route_warehouse0_mto"))
+        form = Form(self.env["purchase.order"].with_user(buyer))
+        form.partner_id = self.vendor_engine
+        with form.order_line.new() as line:
+            line.product_id = self.engine
+            self.assertFalse(line.x4u_ckd, "an engine alone")
+            line.price_unit = 40000.0
+        form.x4u_ckd = True
+        with form.order_line.edit(0) as line:
+            self.assertTrue(line.x4u_ckd, "ticked with the order")
+            line.x4u_ckd_alternator_id = alternator
+        with form.order_line.new() as line:
+            line.product_id = self.engine
+            self.assertTrue(line.x4u_ckd, "an engine added after it too")
+            line.x4u_ckd_alternator_id = alternator
+            line.price_unit = 40000.0
+        with form.order_line.new() as line:
+            line.product_id = self.alt_stamford
+            self.assertFalse(line.x4u_ckd, "a CKD starts from the engine")
+        order = form.save()
+        ckd = order.order_line[0].product_id
+        self.assertEqual(ckd.categ_id, self.env.ref("x4u_setup_base.categ_ckd"))
+        self.assertIn("ECO38-2SN", ckd.name)
+        self.assertEqual(order.order_line[1].product_id, ckd)
+        self.assertEqual(order.order_line[0].price_unit, 40000.0)
+        with Form(order) as form:
+            form.x4u_ckd = False
+        self.assertEqual(order.order_line[:2].product_id, self.engine, "unticked: the engines again")
+        with Form(order) as form:
+            form.order_line.remove(2)
+            form.order_line.remove(1)
+            form.x4u_ckd = True
+            with form.order_line.edit(0) as line:
+                line.x4u_ckd_alternator_id = alternator
+        order = order.with_env(self.env)  # the buyer's order may wait for an approval
+        order.button_confirm()
+        receipt = order.picking_ids
+        receipt.move_ids.x4u_serials = "X4U-CKD-NEW"
+        receipt.button_validate()
+        self.assertEqual(receipt.state, "done")
+        self.assertEqual(ckd.qty_available, 1.0, "in stock")
+        lot = self._lots(ckd)
+        self.assertEqual(lot.name, "X4U-CKD-NEW")
+        self.assertEqual(sum(ckd.sudo().stock_valuation_layer_ids.mapped("value")), 40000.0, "at its price")
+
+    def test_ckd_line_changed_or_without_alternator(self):
+        order = self.env["purchase.order"].create(
+            {
+                "partner_id": self.vendor_engine.id,
+                "order_line": [Command.create({"product_id": self.engine.id, "product_qty": 1, "x4u_ckd": True})],
+            }
+        )
+        self.assertTrue(order.x4u_ckd, "a CKD line opens the CKD columns")
+        with self.assertRaisesRegex(UserError, "choose its alternator"):
+            order.button_confirm()
+        order.order_line.x4u_ckd_alternator_id = self.alt_stamford
+        with Form(order) as form, form.order_line.edit(0) as line:
+            line.product_id = self.alt_aqt
+        self.assertEqual(order.order_line.product_id, self.alt_aqt, "another product chosen stays")
+        self.assertFalse(order.order_line.x4u_ckd)
 
     # The user, 2026-11-26: a product found by its serial; its tab says how many serials are in stock
     def test_serials_on_the_product(self):

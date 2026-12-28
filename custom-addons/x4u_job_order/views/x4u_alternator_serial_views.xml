@@ -104,13 +104,30 @@
             <xpath expr="//field[@name='order_line']/list/field[@name='product_qty']" position="before">
                 <field name="x4u_needed_qty" optional="show" readonly="1"/>
             </xpath>
-            <!-- The user, 2026-11-26: a full CKD - the engine, CKD ticked, then its alternator -->
+            <!-- Spec v0.20 (the user, 2026-12-28): CKD under Deliver To opens the CKD columns of the lines -->
+            <xpath expr="//field[@name='dest_address_id']" position="after">
+                <field name="x4u_ckd" widget="boolean_toggle" options="{'autosave': False}"
+                       readonly="state not in ('draft', 'sent', 'to approve')"/>
+            </xpath>
+            <!-- The user, 2026-11-26: a full CKD - the engine, CKD ticked, then its alternator (a new one is
+                 created from here, spec v0.20) -->
             <xpath expr="//field[@name='order_line']/list/field[@name='product_id']" position="after">
                 <field name="x4u_is_engine" column_invisible="True"/>
-                <field name="x4u_ckd" optional="show" invisible="not x4u_is_engine and not x4u_ckd"
+                <field name="x4u_ckd" width="70px" column_invisible="not parent.x4u_ckd" invisible="not x4u_is_engine and not x4u_ckd"
                        readonly="parent.state not in ('draft', 'sent', 'to approve')"/>
-                <field name="x4u_ckd_alternator_id" optional="show" invisible="not x4u_ckd"
-                       required="x4u_ckd and x4u_is_engine" options="{'no_create': True}"
+                <field name="x4u_ckd_alternator_id" width="230px" column_invisible="not parent.x4u_ckd" invisible="not x4u_ckd"
+                       required="x4u_ckd and x4u_is_engine" context="{'x4u_new_alternator': True}"
+                       placeholder="Choose, or type a new one"
+                       readonly="parent.state not in ('draft', 'sent', 'to approve')"/>
+            </xpath>
+            <!-- The same on a phone, where a line opens in its own form -->
+            <xpath expr="//field[@name='order_line']/form//field[@name='product_id']" position="after">
+                <field name="x4u_is_engine" invisible="1"/>
+                <field name="x4u_ckd" invisible="not parent.x4u_ckd or (not x4u_is_engine and not x4u_ckd)"
+                       readonly="parent.state not in ('draft', 'sent', 'to approve')"/>
+                <field name="x4u_ckd_alternator_id" invisible="not x4u_ckd"
+                       required="x4u_ckd and x4u_is_engine" context="{'x4u_new_alternator': True}"
+                       placeholder="Choose, or type a new one"
                        readonly="parent.state not in ('draft', 'sent', 'to approve')"/>
             </xpath>
         </field>

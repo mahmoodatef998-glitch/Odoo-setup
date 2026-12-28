@@ -14,6 +14,8 @@ SERIAL_CATEGORIES = (
     "x4u_setup_base.categ_generators",
 )
 
+ALTERNATOR_ROUTES = ("purchase_stock.route_warehouse0_buy", "stock.route_warehouse0_mto")
+
 
 class ProductProduct(models.Model):
     _inherit = "product.product"
@@ -39,6 +41,18 @@ class ProductProduct(models.Model):
             name, expression.AND([domain, [("id", "not in", in_stock)]]), operator, limit and limit - len(first)
         )
         return first + rest
+
+    @api.model
+    def name_create(self, name):
+        """Spec v0.20: an alternator that is not in the list yet is made from its name on the CKD line."""
+        if not self.env.context.get("x4u_new_alternator"):
+            return super().name_create(name)
+        name = name.strip()
+        category = self.env.ref("x4u_setup_base.categ_alternators")
+        product = self.search(
+            [("categ_id", "child_of", category.id), "|", ("name", "=ilike", name), ("default_code", "=ilike", name)], limit=1
+        ) or self.create({"name": name})
+        return product.id, product.display_name
 
     @api.model
     def _x4u_in_stock_ids(self):
@@ -125,6 +139,25 @@ class ProductProduct(models.Model):
 
 class ProductTemplate(models.Model):
     _inherit = "product.template"
+
+    @api.model
+    def default_get(self, fields_list):
+        """Spec v0.20: an alternator made from the CKD line is set up like the others: in stock,
+        bought, and asked for by the Job Orders that use it."""
+        values = super().default_get(fields_list)
+        if self.env.context.get("x4u_new_alternator"):
+            routes = [self.env.ref(xmlid, raise_if_not_found=False) for xmlid in ALTERNATOR_ROUTES]
+            alternator = {
+                "categ_id": self.env.ref("x4u_setup_base.categ_alternators").id,
+                "type": "consu",
+                "is_storable": True,
+                "purchase_ok": True,
+                "sale_ok": False,
+                "purchase_request": True,
+                "route_ids": [Command.set([route.id for route in routes if route])],
+            }
+            values.update({name: value for name, value in alternator.items() if name in fields_list})
+        return values
 
     @api.model
     def _x4u_rename_canopies(self):

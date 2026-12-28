@@ -7,6 +7,25 @@ from .stock_move import part_role
 class PurchaseOrder(models.Model):
     _inherit = "purchase.order"
 
+    # Spec v0.20 (the user, 2026-12-28): the CKD tick of a line was hard to find. Ticked under
+    # Deliver To, the lines show CKD and its alternator, and each engine added is a CKD.
+    x4u_ckd = fields.Boolean(
+        string="CKD", copy=False,
+        help="The engines of this order are bought as full CKDs: choose the alternator of each one in its line.",
+    )
+
+    @api.onchange("x4u_ckd")
+    def _onchange_x4u_ckd(self):
+        for line in self.order_line.filtered(lambda l: l.x4u_is_engine or l.x4u_ckd):
+            line.x4u_ckd = self.x4u_ckd
+            if not self.x4u_ckd:
+                line.x4u_ckd_alternator_id = False
+
+    def button_confirm(self):
+        for line in self.order_line.filtered(lambda l: l.x4u_ckd and l.x4u_is_engine and not l.x4u_ckd_alternator_id):
+            raise UserError(_("%s is a CKD: choose its alternator, or untick CKD on its line.", line.product_id.display_name))
+        return super().button_confirm()
+
     def _x4u_job_orders(self):
         # Confirmed POs keep the link on their receipt moves, not on the lines.
         lines = self.order_line
@@ -77,6 +96,13 @@ class PurchaseOrderLine(models.Model):
         for line in self:
             line.x4u_is_engine = bool(line.product_id) and part_role(self.env, line.product_id) == "engine"
 
+    @api.onchange("product_id")
+    def _onchange_x4u_ckd_product(self):
+        if self.x4u_is_engine:
+            self.x4u_ckd = self.x4u_ckd or self.order_id.x4u_ckd
+        else:
+            self.x4u_ckd = self.x4u_ckd_alternator_id = False
+
     @api.model_create_multi
     def create(self, vals_list):
         lines = super().create(vals_list)
@@ -88,6 +114,9 @@ class PurchaseOrderLine(models.Model):
         return lines
 
     def write(self, vals):
+        if "product_id" in vals and "x4u_ckd_engine_id" not in vals:
+            # Another product chosen on a CKD line: it is no longer the CKD of that engine.
+            vals = {**vals, "x4u_ckd_engine_id": False}
         res = super().write(vals)
         if {"x4u_ckd", "x4u_ckd_alternator_id", "product_id"} & set(vals):
             self._x4u_make_ckd()
@@ -96,6 +125,7 @@ class PurchaseOrderLine(models.Model):
     def _x4u_make_ckd(self):
         """An engine line ticked CKD with its alternator becomes the CKD of the pair, at its price;
         another alternator makes it that pair's CKD, and unticking CKD gives the engine back."""
+        self.filtered("x4u_ckd").order_id.filtered(lambda order: not order.x4u_ckd).x4u_ckd = True
         for line in self.filtered(lambda l: l.x4u_is_engine or l.x4u_ckd_engine_id):
             engine = line.product_id if line.x4u_is_engine else line.x4u_ckd_engine_id
             if line.x4u_ckd and line.x4u_ckd_alternator_id:
