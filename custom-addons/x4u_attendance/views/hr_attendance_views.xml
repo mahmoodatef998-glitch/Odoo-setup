@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_attendance_tree" model="ir.ui.view">
+        <field name="name">hr.attendance.list: Upload Fingerprint File</field>
+        <field name="model">hr.attendance</field>
+        <field name="inherit_id" ref="hr_attendance.view_attendance_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button
+                    name="%(attendance_import_action)d"
+                    type="action"
+                    string="Upload Fingerprint File"
+                    class="btn-primary"
+                    icon="fa-upload"
+                    display="always"
+                    groups="hr_attendance.group_hr_attendance_manager"
+                />
+            </xpath>
+        </field>
+    </record>
+</odoo>

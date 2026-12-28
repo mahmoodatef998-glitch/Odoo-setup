@@ -1,0 +1,3 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_x4u_attendance_import,x4u.attendance.import,model_x4u_attendance_import,hr_attendance.group_hr_attendance_manager,1,1,1,1
+access_x4u_attendance_import_line,x4u.attendance.import.line,model_x4u_attendance_import_line,hr_attendance.group_hr_attendance_manager,1,1,1,1

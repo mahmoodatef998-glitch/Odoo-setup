@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="attendance_import_view_form" model="ir.ui.view">
+        <field name="name">x4u.attendance.import.form</field>
+        <field name="model">x4u.attendance.import</field>
+        <field name="arch" type="xml">
+            <form string="Upload Fingerprint File">
+                <field name="filename" invisible="1"/>
+                <field name="unknown_count" invisible="1"/>
+                <field name="single_count" invisible="1"/>
+                <header>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <group invisible="state != 'upload'">
+                    <field name="file" filename="filename" required="state == 'upload'" options="{'accepted_file_extensions': '.xls,.xlsx'}"/>
+                    <div colspan="2" class="text-muted">
+                        The Excel file of the fingerprint device, with the columns Name and Time.
+                        Nothing is saved before you check it on the next page.
+                        The same month can be uploaded again: the days already there are left as they are.
+                    </div>
+                </group>
+                <div invisible="state != 'review'">
+                    <group>
+                        <group>
+                            <label for="date_from" string="Days in the File"/>
+                            <div class="o_row">
+                                <field name="date_from" class="oe_inline" readonly="1"/>
+                                <span class="mx-2">to</span>
+                                <field name="date_to" class="oe_inline" readonly="1"/>
+                            </div>
+                        </group>
+                        <group>
+                            <field name="last_day" required="state == 'review'"/>
+                        </group>
+                    </group>
+                    <div class="alert alert-warning" role="alert" invisible="not unknown_count">
+                        <field name="unknown_count" class="oe_inline"/> name(s) without an employee: choose the employee,
+                        and the name is remembered for next month. A name left empty is not loaded.
+                    </div>
+                    <div class="alert alert-info" role="alert" invisible="not single_count">
+                        <field name="single_count" class="oe_inline"/> day(s) with one fingerprint only: they are loaded
+                        with 0 hours until the missing time is typed.
+                    </div>
+                    <field name="line_ids">
+                        <list editable="bottom" create="0" delete="0" decoration-warning="not employee_id">
+                            <field name="punches" column_invisible="1"/>
+                            <field name="device_name"/>
+                            <field name="employee_id" options="{'no_create': True, 'no_open': True}"/>
+                            <field name="file_days" string="In File" sum="Total"/>
+                            <field name="new_days" sum="Total"/>
+                            <field name="completed_days" sum="Total" optional="show"/>
+                            <field name="known_days" string="Existing" sum="Total"/>
+                            <field name="single_days" string="One Punch" sum="Total"/>
+                        </list>
+                    </field>
+                </div>
+                <field name="line_ids" invisible="state != 'done'" readonly="1">
+                    <list create="0" delete="0" edit="0" decoration-muted="not employee_id">
+                        <field name="device_name"/>
+                        <field name="employee_id" options="{'no_open': True}"/>
+                        <field name="loaded_days" string="Days" sum="Total"/>
+                        <field name="loaded_hours" widget="float_time" sum="Total"/>
+                        <field name="loaded_extra" string="Extra Hours" widget="float_time" sum="Total"/>
+                        <field name="loaded_single" string="One Punch" sum="Total"/>
+                    </list>
+                </field>
+                <footer>
+                    <button name="action_read" type="object" string="Read File" class="btn-primary" invisible="state != 'upload'" data-hotkey="q"/>
+                    <button name="action_load" type="object" string="Load Attendances" class="btn-primary" invisible="state != 'review'" data-hotkey="q"/>
+                    <button name="action_back" type="object" string="Another File" class="btn-secondary" invisible="state != 'review'"/>
+                    <button name="action_show" type="object" string="Show the Days" class="btn-primary" invisible="state != 'done'" data-hotkey="q"/>
+                    <button name="action_show_single" type="object" string="Days with One Fingerprint" class="btn-secondary" invisible="state != 'done' or not single_count"/>
+                    <button special="cancel" string="Close" class="btn-secondary" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="attendance_import_action" model="ir.actions.act_window">
+        <field name="name">Upload Fingerprint File</field>
+        <field name="res_model">x4u.attendance.import</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="context">{'dialog_size': 'extra-large'}</field>
+    </record>
+
+    <menuitem
+        id="menu_attendance_import"
+        name="Upload Fingerprint File"
+        parent="hr_attendance.menu_hr_attendance_root"
+        action="attendance_import_action"
+        sequence="7"
+        groups="hr_attendance.group_hr_attendance_manager"
+    />
+</odoo>
