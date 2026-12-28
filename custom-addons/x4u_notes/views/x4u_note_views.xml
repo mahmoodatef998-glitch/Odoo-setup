@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="x4u_note_view_kanban" model="ir.ui.view">
+        <field name="name">x4u.note.kanban</field>
+        <field name="model">x4u.note</field>
+        <field name="arch" type="xml">
+            <kanban highlight_color="color">
+                <field name="active"/>
+                <field name="remind_due"/>
+                <templates>
+                    <t t-name="menu">
+                        <a t-if="record.active.raw_value" role="menuitem" type="object" name="action_done" class="dropdown-item">Done</a>
+                        <a t-else="" role="menuitem" type="object" name="action_reopen" class="dropdown-item">Reopen</a>
+                        <a role="menuitem" type="delete" class="dropdown-item">Delete</a>
+                        <field name="color" widget="kanban_color_picker"/>
+                    </t>
+                    <t t-name="card">
+                        <div class="d-flex align-items-start gap-2">
+                            <field name="pinned" widget="boolean_favorite" nolabel="1"/>
+                            <field name="name" class="fw-bold fs-5"/>
+                        </div>
+                        <field name="preview" class="text-muted mt-1" style="white-space: pre-line"/>
+                        <div t-if="record.remind_at.raw_value" class="mt-2" t-att-class="record.remind_due.raw_value ? 'text-danger fw-bold' : 'text-muted'">
+                            <i class="fa fa-bell-o me-1" title="Reminder"/><field name="remind_at"/>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="x4u_note_view_list" model="ir.ui.view">
+        <field name="name">x4u.note.list</field>
+        <field name="model">x4u.note</field>
+        <field name="arch" type="xml">
+            <list decoration-danger="remind_due">
+                <field name="pinned" widget="boolean_favorite" nolabel="1"/>
+                <field name="name"/>
+                <field name="preview" optional="show"/>
+                <field name="remind_at"/>
+                <field name="remind_due" column_invisible="True"/>
+                <field name="write_date" string="Last Change" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="x4u_note_view_form" model="ir.ui.view">
+        <field name="name">x4u.note.form</field>
+        <field name="model">x4u.note</field>
+        <field name="arch" type="xml">
+            <form string="Note">
+                <header>
+                    <button name="action_done" type="object" string="Done" class="btn-primary" invisible="not active or not id"/>
+                    <button name="action_reopen" type="object" string="Reopen" invisible="active"/>
+                </header>
+                <sheet>
+                    <widget name="web_ribbon" title="Done" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <div class="oe_title">
+                        <h1 class="d-flex gap-2">
+                            <field name="pinned" widget="boolean_favorite" nolabel="1"/>
+                            <field name="name" placeholder="Title" class="flex-grow-1"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <field name="remind_at" placeholder="No reminder"/>
+                        <field name="color" widget="color_picker"/>
+                    </group>
+                    <field name="body" class="o_x4u_note_body" placeholder="Write your note here..."/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="x4u_note_view_search" model="ir.ui.view">
+        <field name="name">x4u.note.search</field>
+        <field name="model">x4u.note</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" string="Note" filter_domain="['|', ('name', 'ilike', self), ('body', 'ilike', self)]"/>
+                <filter name="pinned" string="Pinned" domain="[('pinned', '=', True)]"/>
+                <filter name="reminder" string="With a Reminder" domain="[('remind_at', '!=', False), ('remind_seen', '=', False)]"/>
+                <separator/>
+                <filter name="done" string="Done" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_x4u_note" model="ir.actions.act_window">
+        <field name="name">Notes</field>
+        <field name="res_model">x4u.note</field>
+        <field name="path">my-notes</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Write your first note</p>
+            <p>Only you see your notes. Choose a time in Remind Me and a message comes on your screen.</p>
+        </field>
+    </record>
+
+    <!-- Right after Home: its card is the first one on the Home page. -->
+    <menuitem id="menu_x4u_notes" name="Notes" action="action_x4u_note" sequence="-90"
+              groups="base.group_user" web_icon="x4u_notes,static/description/icon.png"/>
+</odoo>

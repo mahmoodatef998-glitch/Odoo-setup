@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- No group: a global rule, no role widens it. -->
+    <record id="rule_x4u_note_owner" model="ir.rule">
+        <field name="name">Notes: their owner only</field>
+        <field name="model_id" ref="model_x4u_note"/>
+        <field name="domain_force">[('user_id', '=', user.id)]</field>
+    </record>
+</odoo>

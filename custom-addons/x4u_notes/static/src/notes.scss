@@ -1,0 +1,4 @@
+// The whole empty area under the text opens the note for writing, not its first line only.
+.o_x4u_note_body .odoo-editor-editable {
+    min-height: 40vh;
+}
