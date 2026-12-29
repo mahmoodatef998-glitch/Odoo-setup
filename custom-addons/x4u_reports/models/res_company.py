@@ -40,6 +40,12 @@ class ResCompany(models.Model):
         for company in self:
             company.x4u_lh_ready = bool(company.x4u_lh_name or company.x4u_lh_logo)
 
+    def _x4u_document_design(self):
+        """The company prints on the 4U letterhead: its documents take the 4U design (title, cards, lines)."""
+        self.ensure_one()
+        layout = self.external_report_layout_id.sudo().key
+        return self.x4u_lh_ready and layout == "x4u_reports.external_layout_x4u"
+
     def _x4u_lh_contact_line(self):
         """The contact line of the letterhead: the typed one, else from the company's details."""
         self.ensure_one()

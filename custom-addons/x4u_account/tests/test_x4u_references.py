@@ -5,10 +5,8 @@ from odoo.exceptions import UserError
 from odoo.tests import Form, TransactionCase, new_test_user, tagged
 
 
-@tagged("post_install", "-at_install")
-class TestX4uReferences(TransactionCase):
-    """The accountants, 2026-12-29 (x4u_sale spec §11): Quotation / PI, PO, delivery note and tax invoice name
-    each other, made from the order or by hand."""
+class X4uReferencesCase(TransactionCase):
+    """A customer, a part in stock, and an order or a delivery of it."""
 
     @classmethod
     def setUpClass(cls):
@@ -87,6 +85,12 @@ class TestX4uReferences(TransactionCase):
 
     def _html(self, report, record):
         return self.env["ir.actions.report"]._render_qweb_html(report, record.ids)[0].decode()
+
+
+@tagged("post_install", "-at_install")
+class TestX4uReferences(X4uReferencesCase):
+    """The accountants, 2026-12-29 (x4u_sale spec §11): Quotation / PI, PO, delivery note and tax invoice name
+    each other, made from the order or by hand."""
 
     def test_from_the_order(self):
         order = self._order("LPO-7781")

@@ -62,8 +62,9 @@
                  t-att-data-oe-model="o and o._name"
                  t-att-data-oe-id="o and o.id"
                  t-att-data-oe-lang="o and o.env.context.get('lang')">
-                <t t-call="web.address_layout"/>
-                <h2 t-if="layout_document_title" class="o_x4u_lh_title" t-out="layout_document_title"/>
+                <!-- A document with the 4U design (x4u_doc) has its own title and address cards. -->
+                <t t-if="not x4u_doc" t-call="web.address_layout"/>
+                <h2 t-if="layout_document_title and not x4u_doc" class="o_x4u_lh_title" t-out="layout_document_title"/>
                 <t t-out="0"/>
             </div>
             <div t-attf-class="footer o_company_#{company.id}_layout o_x4u_lh">

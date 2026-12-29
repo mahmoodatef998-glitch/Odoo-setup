@@ -12,3 +12,4 @@ from . import test_x4u_list_download
 from . import test_x4u_ledger_bar
 from . import test_x4u_statement
 from . import test_x4u_references
+from . import test_x4u_design

@@ -1,0 +1,437 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Spec §12: the tax invoice and the delivery note in the look of the 4U quotation (QT 1112): the title and
+         the numbers, two cards, the lines, the totals, the signatures. Only for a company that prints on the 4U
+         letterhead (x4u_doc); any other company, a vendor bill and a receipt keep Odoo's own page.
+         The style: x4u_reports/static/src/scss/x4u_document.scss. Tables only: wkhtmltopdf. -->
+
+    <!-- One label and its value in a card -->
+    <template id="document_card_row">
+        <tr t-if="card_value">
+            <td class="o_x4u_doc_key" t-out="card_label"/>
+            <td t-out="card_value"/>
+        </tr>
+    </template>
+
+    <!-- Who the document is for -->
+    <template id="document_partner_card">
+        <t t-set="card_company" t-value="card_partner.commercial_partner_id"/>
+        <div class="o_x4u_doc_heading" t-out="card_title"/>
+        <div class="o_x4u_doc_name" t-out="card_company.name or card_partner.name"/>
+        <table>
+            <t t-if="card_partner != card_company and card_partner.name" t-call="x4u_sale.document_card_row">
+                <t t-set="card_label">Attention</t>
+                <t t-set="card_value" t-value="card_partner.name"/>
+            </t>
+            <t t-call="x4u_sale.document_card_row">
+                <t t-set="card_label">Address</t>
+                <t t-set="card_value" t-value="card_partner._x4u_print_address()"/>
+            </t>
+            <t t-if="card_vat" t-call="x4u_sale.document_card_row">
+                <t t-set="card_label" t-value="o.company_id.account_fiscal_country_id.vat_label or 'Tax ID'"/>
+                <t t-set="card_value" t-value="card_partner.vat or card_company.vat"/>
+            </t>
+            <t t-call="x4u_sale.document_card_row">
+                <t t-set="card_label">Phone</t>
+                <t t-set="card_value" t-value="card_partner.phone or card_partner.mobile or card_company.phone"/>
+            </t>
+            <t t-call="x4u_sale.document_card_row">
+                <t t-set="card_label">Email</t>
+                <t t-set="card_value" t-value="card_partner.email or card_company.email"/>
+            </t>
+        </table>
+    </template>
+
+    <!-- A box to sign in: its title and the lines to fill -->
+    <template id="document_signature_box">
+        <div class="o_x4u_doc_heading" t-out="box_title"/>
+        <div t-if="box_text" class="o_x4u_doc_small" t-out="box_text"/>
+        <table>
+            <tr t-foreach="box_lines" t-as="box_line" t-att-class="'o_x4u_doc_sign_row' if 'Signature' in box_line else ''">
+                <td class="o_x4u_doc_key" t-out="box_line"/>
+                <td class="o_x4u_doc_fill">
+                    <img t-if="box_image and 'Signature' in box_line" t-att-src="image_data_uri(box_image)" alt="Signature"/>
+                </td>
+            </tr>
+        </table>
+    </template>
+
+    <!-- The tax invoice / tax credit note ............................................................... -->
+    <template id="invoice_design_head">
+        <div class="o_x4u_doc">
+            <table class="o_x4u_doc_top">
+                <tr>
+                    <td>
+                        <div class="o_x4u_doc_title">
+                            <t t-if="o.state == 'draft'">Draft </t><t t-elif="o.state == 'cancel'">Cancelled </t><t t-if="o.company_id.vat">Tax </t><t t-if="o.move_type == 'out_refund'">Credit Note</t><t t-else="">Invoice</t>
+                        </div>
+                        <div class="o_x4u_doc_bar"/>
+                    </td>
+                    <td class="o_x4u_doc_numbers">
+                        <table>
+                            <tr>
+                                <td t-if="o.name and o.name != '/'">
+                                    <div class="o_x4u_doc_label"><t t-if="o.move_type == 'out_refund'">Credit Note No.</t><t t-else="">Invoice No.</t></div>
+                                    <div class="o_x4u_doc_number" t-out="o.name"/>
+                                </td>
+                                <td t-if="o.invoice_date">
+                                    <div class="o_x4u_doc_label">Date</div>
+                                    <div class="o_x4u_doc_number" t-out="o.invoice_date.strftime('%d/%m/%Y')"/>
+                                </td>
+                                <td t-if="o.invoice_date_due and o.move_type == 'out_invoice'">
+                                    <div class="o_x4u_doc_label">Due Date</div>
+                                    <div class="o_x4u_doc_number" t-out="o.invoice_date_due.strftime('%d/%m/%Y')"/>
+                                </td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+            </table>
+            <table class="o_x4u_doc_cards">
+                <tr>
+                    <td class="o_x4u_doc_card o_x4u_doc_card_main">
+                        <t t-call="x4u_sale.document_partner_card">
+                            <t t-set="card_title">Bill To</t>
+                            <t t-set="card_partner" t-value="o.partner_id"/>
+                            <t t-set="card_vat" t-value="True"/>
+                        </t>
+                    </td>
+                    <td class="o_x4u_doc_gap"/>
+                    <td class="o_x4u_doc_card">
+                        <div class="o_x4u_doc_heading"><t t-if="o.move_type == 'out_refund'">Credit Note Details</t><t t-else="">Invoice Details</t></div>
+                        <table>
+                            <t t-call="x4u_sale.document_card_row">
+                                <t t-set="card_label">Against Invoice</t>
+                                <t t-set="card_value" t-value="o.move_type == 'out_refund' and o.reversed_entry_id.name"/>
+                            </t>
+                            <t t-call="x4u_sale.document_card_row">
+                                <t t-set="card_label">Quotation / PI</t>
+                                <t t-set="card_value" t-value="o.x4u_quotation_ref"/>
+                            </t>
+                            <t t-call="x4u_sale.document_card_row">
+                                <t t-set="card_label">PO Number</t>
+                                <t t-set="card_value" t-value="o.x4u_customer_po"/>
+                            </t>
+                            <t t-call="x4u_sale.document_card_row">
+                                <t t-set="card_label">Delivery Note</t>
+                                <t t-set="card_value" t-value="o.x4u_delivery_names"/>
+                            </t>
+                            <!-- Odoo's Source and Reference: only when they add something (spec §11) -->
+                            <t t-call="x4u_sale.document_card_row">
+                                <t t-set="card_label">Source</t>
+                                <t t-set="card_value" t-value="o.invoice_origin if not o.x4u_quotation_from_order else ''"/>
+                            </t>
+                            <t t-call="x4u_sale.document_card_row">
+                                <t t-set="card_label">Reference</t>
+                                <t t-set="card_value" t-value="o.ref if o.ref != o.x4u_customer_po else ''"/>
+                            </t>
+                            <t t-call="x4u_sale.document_card_row">
+                                <t t-set="card_label">Customer Code</t>
+                                <t t-set="card_value" t-value="o.partner_id.ref"/>
+                            </t>
+                            <t t-call="x4u_sale.document_card_row">
+                                <t t-set="card_label">Delivery Date</t>
+                                <t t-set="card_value" t-value="o.delivery_date and o.delivery_date.strftime('%d/%m/%Y')"/>
+                            </t>
+                            <t t-if="o.partner_shipping_id and o.partner_shipping_id != o.partner_id" t-call="x4u_sale.document_card_row">
+                                <t t-set="card_label">Deliver To</t>
+                                <t t-set="card_value" t-value="', '.join(x for x in (o.partner_shipping_id.name, o.partner_shipping_id._x4u_print_address()) if x)"/>
+                            </t>
+                            <t t-call="x4u_sale.document_card_row">
+                                <t t-set="card_label">Incoterm</t>
+                                <t t-set="card_value" t-value="' '.join(x for x in (o.invoice_incoterm_id.code, o.incoterm_location) if x)"/>
+                            </t>
+                            <t t-call="x4u_sale.document_card_row">
+                                <t t-set="card_label">Payment Terms</t>
+                                <t t-set="card_value" t-value="o.invoice_payment_term_id.name"/>
+                            </t>
+                            <t t-call="x4u_sale.document_card_row">
+                                <t t-set="card_label">Currency</t>
+                                <t t-set="card_value" t-value="o.currency_id.name"/>
+                            </t>
+                        </table>
+                    </td>
+                </tr>
+            </table>
+        </div>
+    </template>
+
+    <template id="invoice_design_lines">
+        <t t-set="x4u_lines" t-value="o.invoice_line_ids.sorted(key=lambda l: (-l.sequence, l.date, l.move_name, -l.id), reverse=True)"/>
+        <t t-set="x4u_discount" t-value="any(l.discount for l in x4u_lines)"/>
+        <!-- The FTA wants an invoice in another currency in dirhams too -->
+        <t t-set="x4u_foreign" t-value="o.currency_id != o.company_currency_id"/>
+        <!-- With one section its subtotal only repeats the total -->
+        <t t-set="x4u_subtotals" t-value="len(x4u_lines.filtered(lambda l: l.display_type == 'line_section' and not l.is_downpayment)) > 1"/>
+        <t t-set="x4u_section" t-value="False"/>
+        <t t-set="x4u_section_total" t-value="0"/>
+        <table class="o_x4u_doc_lines" name="x4u_invoice_lines">
+            <thead>
+                <tr>
+                    <th class="o_x4u_doc_no">#</th>
+                    <th>Description</th>
+                    <th class="o_x4u_doc_center">Qty</th>
+                    <th class="o_x4u_doc_right">Unit Price</th>
+                    <th t-if="x4u_discount" class="o_x4u_doc_right">Disc.</th>
+                    <th class="o_x4u_doc_right">VAT</th>
+                    <th class="o_x4u_doc_right">VAT Amount</th>
+                    <th class="o_x4u_doc_right">Amount (<t t-out="o.currency_id.name"/>)</th>
+                    <th t-if="x4u_foreign" class="o_x4u_doc_right">Amount (<t t-out="o.company_currency_id.name"/>)</th>
+                </tr>
+            </thead>
+            <tbody>
+                <t t-foreach="x4u_lines" t-as="line">
+                    <tr t-if="line.display_type == 'line_section'" class="o_x4u_doc_section">
+                        <td colspan="99" t-out="line.name"/>
+                    </tr>
+                    <tr t-elif="line.display_type == 'line_note'" class="o_x4u_doc_note">
+                        <td/>
+                        <td colspan="98"><span t-field="line.name" t-options="{'widget': 'text'}"/></td>
+                    </tr>
+                    <tr t-elif="line.display_type == 'product'" class="o_x4u_doc_line">
+                        <t t-set="x4u_values" t-value="line._x4u_print_values()"/>
+                        <td class="o_x4u_doc_no"/>
+                        <td dir="auto">
+                            <div class="o_x4u_doc_item" t-out="x4u_values['title']"/>
+                            <div t-if="x4u_values['code']" class="o_x4u_doc_small">Code: <t t-out="x4u_values['code']"/></div>
+                            <div t-foreach="x4u_values['body']" t-as="x4u_text" class="o_x4u_doc_small" t-out="x4u_text"/>
+                        </td>
+                        <td class="o_x4u_doc_center">
+                            <div class="o_x4u_doc_qty" t-out="x4u_values['quantity']"/>
+                            <div class="o_x4u_doc_label_small" t-out="x4u_values['uom']"/>
+                        </td>
+                        <td class="o_x4u_doc_right" t-out="x4u_values['price']"/>
+                        <td t-if="x4u_discount" class="o_x4u_doc_right"><t t-if="x4u_values['discount']"><t t-out="x4u_values['discount']"/>%</t></td>
+                        <td class="o_x4u_doc_right" t-out="x4u_values['vat']"/>
+                        <td class="o_x4u_doc_right" t-out="x4u_values['vat_amount']"/>
+                        <td class="o_x4u_doc_right o_x4u_doc_amount" t-out="x4u_values['amount']"/>
+                        <td t-if="x4u_foreign" class="o_x4u_doc_right" t-out="x4u_values['amount_company']"/>
+                    </tr>
+                    <t t-if="line.display_type == 'line_section'">
+                        <t t-set="x4u_section" t-value="line"/>
+                        <t t-set="x4u_section_total" t-value="0"/>
+                    </t>
+                    <t t-set="x4u_section_total" t-value="x4u_section_total + line.price_subtotal"/>
+                    <tr t-if="x4u_subtotals and x4u_section and (line_last or x4u_lines[line_index + 1].display_type == 'line_section')" class="o_x4u_doc_subtotal">
+                        <td colspan="99">Subtotal <span t-out="'{:,.2f}'.format(x4u_section_total)"/></td>
+                    </tr>
+                </t>
+            </tbody>
+        </table>
+    </template>
+
+    <template id="invoice_design_sign">
+        <table class="o_x4u_doc_signs">
+            <tr>
+                <td class="o_x4u_doc_sign">
+                    <t t-call="x4u_sale.document_signature_box">
+                        <t t-set="box_title">Received By</t>
+                        <t t-set="box_lines" t-value="['Name', 'Date', 'Signature &amp; Stamp']"/>
+                    </t>
+                </td>
+                <td class="o_x4u_doc_gap"/>
+                <td class="o_x4u_doc_sign">
+                    <t t-call="x4u_sale.document_signature_box">
+                        <t t-set="box_title">For <t t-out="o.company_id.x4u_lh_name or o.company_id.name"/></t>
+                        <t t-set="box_lines" t-value="['Name', 'Date', 'Signature &amp; Stamp']"/>
+                    </t>
+                </td>
+            </tr>
+        </table>
+    </template>
+
+    <template id="report_invoice_document_x4u_design" inherit_id="account.report_invoice_document" priority="95">
+        <xpath expr="//t[@t-set='forced_vat']" position="before">
+            <t t-set="x4u_doc" t-value="o.move_type in ('out_invoice', 'out_refund') and not proforma and o.company_id._x4u_document_design()"/>
+        </xpath>
+        <xpath expr="//div[@id='informations']" position="before">
+            <t t-if="x4u_doc" t-call="x4u_sale.invoice_design_head"/>
+        </xpath>
+        <xpath expr="//div[@id='informations']" position="replace">
+            <t t-if="not x4u_doc">$0</t>
+        </xpath>
+        <xpath expr="//div[@name='x4u_references']" position="replace">
+            <t t-if="not x4u_doc">$0</t>
+        </xpath>
+        <xpath expr="//table[@name='invoice_line_table']" position="before">
+            <t t-if="x4u_doc" t-call="x4u_sale.invoice_design_lines"/>
+        </xpath>
+        <xpath expr="//table[@name='invoice_line_table']" position="replace">
+            <t t-if="not x4u_doc">$0</t>
+        </xpath>
+        <!-- The total in words goes on the left, beside the totals -->
+        <xpath expr="//p[@t-if='o.company_id.display_invoice_amount_total_words']" position="attributes">
+            <attribute name="t-if">o.company_id.display_invoice_amount_total_words and not x4u_doc</attribute>
+        </xpath>
+        <xpath expr="//div[@name='comment']" position="before">
+            <div t-if="x4u_doc and not is_html_empty(o.narration)" class="o_x4u_doc_heading o_x4u_doc_terms">Terms &amp; Conditions</div>
+        </xpath>
+        <xpath expr="//div[@id='payment_term']/div[1]" position="before">
+            <div t-if="x4u_doc and o.amount_total" class="o_x4u_doc_words" name="x4u_amount_in_words">
+                <div class="o_x4u_doc_heading">Amount in Words</div>
+                <div t-out="o.amount_total_words"/>
+            </div>
+        </xpath>
+        <!-- "Payment Communication" only repeats the invoice number: printed with a bank account beside it -->
+        <xpath expr="//p[@name='payment_communication']/.." position="attributes">
+            <attribute name="t-if">o.move_type in ('out_invoice', 'in_refund') and o.payment_reference and (not x4u_doc or o.partner_bank_id or o.payment_reference != o.name)</attribute>
+        </xpath>
+        <xpath expr="//div[hasclass('invoice_main')]/div[hasclass('page')]" position="inside">
+            <t t-if="x4u_doc" t-call="x4u_sale.invoice_design_sign"/>
+        </xpath>
+    </template>
+
+    <!-- The delivery note ............................................................................... -->
+    <template id="delivery_design_head">
+        <t t-set="x4u_partner" t-value="o.move_ids[:1].partner_id or o.partner_id"/>
+        <div class="o_x4u_doc">
+            <table class="o_x4u_doc_top">
+                <tr>
+                    <td>
+                        <div class="o_x4u_doc_title"><t t-if="o.state == 'cancel'">Cancelled </t>Delivery Note</div>
+                        <div class="o_x4u_doc_bar"/>
+                    </td>
+                    <td class="o_x4u_doc_numbers">
+                        <table>
+                            <tr>
+                                <td>
+                                    <div class="o_x4u_doc_label">Delivery No.</div>
+                                    <div class="o_x4u_doc_number" t-out="o.name"/>
+                                </td>
+                                <td>
+                                    <div class="o_x4u_doc_label"><t t-if="o.state == 'done'">Delivery Date</t><t t-else="">Scheduled Date</t></div>
+                                    <div class="o_x4u_doc_number" t-out="o._x4u_print_date()"/>
+                                </td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+            </table>
+            <table class="o_x4u_doc_cards">
+                <tr>
+                    <td class="o_x4u_doc_card o_x4u_doc_card_main">
+                        <t t-call="x4u_sale.document_partner_card">
+                            <t t-set="card_title">Deliver To</t>
+                            <t t-set="card_partner" t-value="x4u_partner"/>
+                            <t t-set="card_vat" t-value="False"/>
+                        </t>
+                    </td>
+                    <td class="o_x4u_doc_gap"/>
+                    <td class="o_x4u_doc_card">
+                        <div class="o_x4u_doc_heading">Delivery Details</div>
+                        <table>
+                            <t t-call="x4u_sale.document_card_row">
+                                <t t-set="card_label">Order</t>
+                                <t t-set="card_value" t-value="o.origin"/>
+                            </t>
+                            <t t-call="x4u_sale.document_card_row">
+                                <t t-set="card_label">PO Number</t>
+                                <t t-set="card_value" t-value="o.x4u_customer_po or (not o.origin and not o.x4u_invoice_names and '-')"/>
+                            </t>
+                            <t t-call="x4u_sale.document_card_row">
+                                <t t-set="card_label">Tax Invoice</t>
+                                <t t-set="card_value" t-value="o.x4u_invoice_names"/>
+                            </t>
+                            <t t-call="x4u_sale.document_card_row">
+                                <t t-set="card_label">Back Order Of</t>
+                                <t t-set="card_value" t-value="o.backorder_id.name"/>
+                            </t>
+                            <t t-call="x4u_sale.document_card_row">
+                                <t t-set="card_label">Incoterm</t>
+                                <t t-set="card_value" t-value="' '.join(x for x in (o.sudo().sale_id.incoterm.code, o.sudo().sale_id.incoterm_location) if x)"/>
+                            </t>
+                        </table>
+                    </td>
+                </tr>
+            </table>
+        </div>
+    </template>
+
+    <template id="delivery_design_lines">
+        <t t-set="x4u_serials" t-value="any(row['serials'] for row in x4u_rows)"/>
+        <t t-set="x4u_short" t-value="any(row['short'] for row in x4u_rows)"/>
+        <table class="o_x4u_doc_lines" name="x4u_delivery_lines">
+            <thead>
+                <tr>
+                    <th class="o_x4u_doc_no">#</th>
+                    <th>Description</th>
+                    <th t-if="x4u_serials" class="o_x4u_doc_serial">Serial No.</th>
+                    <th t-if="x4u_short" class="o_x4u_doc_center">Ordered</th>
+                    <th class="o_x4u_doc_center"><t t-if="x4u_short">Delivered</t><t t-else="">Qty</t></th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr t-foreach="x4u_rows" t-as="row" class="o_x4u_doc_line">
+                    <td class="o_x4u_doc_no"/>
+                    <td>
+                        <div class="o_x4u_doc_item" t-out="row['title']"/>
+                        <div t-if="row['code']" class="o_x4u_doc_small">Code: <t t-out="row['code']"/></div>
+                        <div t-foreach="row['body']" t-as="x4u_text" class="o_x4u_doc_small" t-out="x4u_text"/>
+                    </td>
+                    <td t-if="x4u_serials" class="o_x4u_doc_serial">
+                        <div t-foreach="row['serials']" t-as="x4u_serial" t-out="x4u_serial"/>
+                    </td>
+                    <td t-if="x4u_short" class="o_x4u_doc_center" t-out="row['ordered']"/>
+                    <td class="o_x4u_doc_center">
+                        <div class="o_x4u_doc_qty" t-out="row['delivered']"/>
+                        <div class="o_x4u_doc_label_small" t-out="row['uom']"/>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </template>
+
+    <template id="delivery_design_sign">
+        <table class="o_x4u_doc_signs">
+            <tr>
+                <td class="o_x4u_doc_sign">
+                    <t t-call="x4u_sale.document_signature_box">
+                        <t t-set="box_title">Delivered By</t>
+                        <t t-set="box_text">Goods checked and handed over.</t>
+                        <t t-set="box_lines" t-value="['Driver Name', 'Vehicle No.', 'Signature']"/>
+                    </t>
+                </td>
+                <td class="o_x4u_doc_gap"/>
+                <td class="o_x4u_doc_sign">
+                    <t t-call="x4u_sale.document_signature_box">
+                        <t t-set="box_title">Received By</t>
+                        <t t-set="box_text">Goods received in good order and condition.</t>
+                        <t t-set="box_image" t-value="o.signature"/>
+                        <t t-set="box_lines" t-value="['Name', 'Date', 'Signature &amp; Stamp']"/>
+                    </t>
+                </td>
+            </tr>
+        </table>
+    </template>
+
+    <template id="report_delivery_document_x4u_design" inherit_id="stock.report_delivery_document" priority="95">
+        <xpath expr="//t[@t-set='partner']" position="after">
+            <t t-set="x4u_doc" t-value="o.picking_type_id.code == 'outgoing' and o.company_id._x4u_document_design()"/>
+            <!-- None: packages or kits, shown by Odoo's own tables -->
+            <t t-set="x4u_rows" t-value="o._x4u_print_rows() if x4u_doc else None"/>
+        </xpath>
+        <xpath expr="//div[hasclass('page')]/h2" position="replace">
+            <t t-if="x4u_doc" t-call="x4u_sale.delivery_design_head"/>
+            <t t-else="">$0</t>
+        </xpath>
+        <xpath expr="//div[@id='informations']" position="replace">
+            <t t-if="not x4u_doc">$0</t>
+        </xpath>
+        <xpath expr="//table[@name='stock_move_table']" position="attributes">
+            <attribute name="t-if">x4u_rows is None and o.state != 'done'</attribute>
+        </xpath>
+        <xpath expr="//table[@name='stock_move_line_table']" position="attributes">
+            <attribute name="t-elif">x4u_rows is None and o.move_line_ids and o.state == 'done'</attribute>
+        </xpath>
+        <xpath expr="//table[@name='stock_move_line_table']" position="after">
+            <t t-if="x4u_rows is not None" t-call="x4u_sale.delivery_design_lines"/>
+        </xpath>
+        <xpath expr="//div[@name='signature']" position="attributes">
+            <attribute name="t-if">o.signature and not x4u_doc</attribute>
+            <attribute name="t-else"/>
+        </xpath>
+        <xpath expr="//div[hasclass('page')]" position="inside">
+            <t t-if="x4u_doc" t-call="x4u_sale.delivery_design_sign"/>
+        </xpath>
+    </template>
+</odoo>

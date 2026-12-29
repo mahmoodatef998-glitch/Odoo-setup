@@ -4,7 +4,7 @@
     "name": "ATA",
     "summary": "ATA's own setup: panels made from their parts and kept in stock as finished products "
     "with a serial, the signatures of the sections before a panel is closed, numbering, roles, ATA's letterhead",
-    "version": "18.0.1.1.1",
+    "version": "18.0.1.2.0",
     "category": "Manufacturing/Manufacturing",
     # AGPL-3 because it depends on quality_control_oca (AGPL-3).
     "license": "AGPL-3",

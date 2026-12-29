@@ -1,0 +1,324 @@
+// The 4U design of a document (tax invoice, delivery note: x4u_sale §12), in the look of the 4U quotation.
+// Its variables come from x4u_letterhead.scss. wkhtmltopdf: tables and blocks, no flexbox.
+div.article.o_report_layout_x4u {
+    .o_x4u_doc,
+    .o_x4u_doc_lines,
+    .o_x4u_doc_signs,
+    .o_x4u_doc_words {
+        font-size: 11px;
+        color: $x4u-ink;
+    }
+
+    .o_x4u_doc table,
+    table.o_x4u_doc_lines,
+    table.o_x4u_doc_signs,
+    table.o_x4u_doc_signs table {
+        width: 100%;
+        border-collapse: collapse;
+
+        td,
+        th {
+            vertical-align: top;
+        }
+    }
+
+    // The title and the numbers -----------------------------------------------------------------
+    .o_x4u_doc_title {
+        font-size: 31px;
+        line-height: 1.15;
+        font-weight: bold;
+        color: $x4u-navy;
+        white-space: nowrap;
+    }
+
+    .o_x4u_doc_bar {
+        width: 50px;
+        height: 4px;
+        margin-top: 5px;
+        background-color: $x4u-yellow;
+    }
+
+    .o_x4u_doc_numbers table {
+        width: auto;
+        float: right;
+        margin-top: 4px;
+
+        td {
+            padding: 0 13px;
+            text-align: center;
+            white-space: nowrap;
+            border-left: 1px solid #d1d5db;
+        }
+
+        td:first-child {
+            border-left: 0 none;
+        }
+
+        td:last-child {
+            padding-right: 0;
+        }
+    }
+
+    .o_x4u_doc_label {
+        font-size: 9px;
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+        color: $x4u-muted;
+    }
+
+    .o_x4u_doc_number {
+        font-size: 14px;
+        font-weight: bold;
+        color: $x4u-navy;
+    }
+
+    // The two cards -----------------------------------------------------------------------------
+    .o_x4u_doc_cards {
+        margin: 14px 0 16px 0;
+    }
+
+    td.o_x4u_doc_gap {
+        width: 2%;
+    }
+
+    td.o_x4u_doc_card {
+        width: 49%;
+        padding: 11px 15px;
+        background-color: $x4u-soft;
+        border-left: 3px solid $x4u-navy;
+
+        td {
+            padding: 2px 0;
+        }
+    }
+
+    td.o_x4u_doc_card_main {
+        border-left-color: $x4u-yellow;
+    }
+
+    .o_x4u_doc_heading {
+        font-size: 9px;
+        font-weight: bold;
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+        color: $x4u-gold;
+        margin-bottom: 4px;
+    }
+
+    .o_x4u_doc_name {
+        font-size: 14px;
+        font-weight: bold;
+        color: $x4u-navy;
+        margin-bottom: 5px;
+    }
+
+    td.o_x4u_doc_key {
+        width: 32%;
+        color: $x4u-muted;
+        white-space: nowrap;
+        padding-right: 8px;
+    }
+
+    // The lines ---------------------------------------------------------------------------------
+    table.o_x4u_doc_lines {
+        counter-reset: x4u-line;
+
+        th {
+            padding: 6px 5px;
+            font-size: 9px;
+            font-weight: bold;
+            letter-spacing: 1.2px;
+            text-transform: uppercase;
+            white-space: nowrap;
+            text-align: left;
+            color: #fff;
+            background-color: $x4u-navy;
+        }
+
+        // Under .o_x4u_doc_right / _center: the titles sit like their figures.
+        th.o_x4u_doc_right {
+            text-align: right;
+        }
+
+        th.o_x4u_doc_center {
+            text-align: center;
+        }
+
+        td {
+            padding: 9px 5px;
+            border-bottom: 1px solid $x4u-line;
+        }
+
+        tr {
+            page-break-inside: avoid;
+        }
+
+        tr.o_x4u_doc_line td.o_x4u_doc_no:before {
+            counter-increment: x4u-line;
+            content: counter(x4u-line, decimal-leading-zero);
+            font-weight: bold;
+            color: $x4u-gold;
+        }
+
+        .o_x4u_doc_no {
+            width: 5%;
+            padding-left: 8px;
+        }
+
+        .o_x4u_doc_center {
+            width: 9%;
+            text-align: center;
+        }
+
+        .o_x4u_doc_right {
+            padding-left: 9px;
+            text-align: right;
+            white-space: nowrap;
+        }
+
+        th:last-child,
+        td:last-child {
+            padding-right: 8px;
+        }
+
+        .o_x4u_doc_serial {
+            width: 24%;
+        }
+
+        tr.o_x4u_doc_section td {
+            padding: 6px 8px;
+            font-size: 10px;
+            font-weight: bold;
+            letter-spacing: 1.2px;
+            text-transform: uppercase;
+            color: $x4u-navy;
+            background-color: $x4u-soft;
+        }
+
+        tr.o_x4u_doc_note td {
+            color: $x4u-muted;
+        }
+
+        tr.o_x4u_doc_subtotal td {
+            text-align: right;
+            color: $x4u-muted;
+
+            span {
+                font-weight: bold;
+                color: $x4u-ink;
+                margin-left: 14px;
+            }
+        }
+    }
+
+    .o_x4u_doc_item {
+        font-size: 12px;
+        font-weight: bold;
+        color: $x4u-navy;
+    }
+
+    .o_x4u_doc_small {
+        font-size: 10px;
+        line-height: 1.4;
+        color: #4b5563;
+    }
+
+    .o_x4u_doc_label_small {
+        font-size: 9px;
+        color: $x4u-muted;
+    }
+
+    .o_x4u_doc_qty,
+    .o_x4u_doc_amount {
+        font-size: 12px;
+        font-weight: bold;
+    }
+
+    // Under the lines ---------------------------------------------------------------------------
+    // Odoo's totals and payment terms, in the size of the lines.
+    .o_x4u_doc_words {
+        margin-bottom: 14px;
+    }
+
+    .o_x4u_doc_lines ~ .overflow-hidden {
+        font-size: 11px;
+
+        > #right-elements {
+            margin-top: 14px !important;
+        }
+
+        table.o_total_table {
+            font-size: 11.5px;
+
+            td {
+                padding: 6px 8px;
+            }
+
+            tr.o_total td {
+                padding-top: 8px;
+                padding-bottom: 8px;
+                font-size: 13px;
+            }
+        }
+    }
+
+    // Generator Serial Numbers (x4u_job_order).
+    .o_x4u_doc_lines ~ h5,
+    .o_x4u_doc_lines ~ .overflow-hidden h5 {
+        clear: both;
+        margin: 0 0 2px 0 !important;
+        padding-top: 10px;
+        font-size: 9px;
+        font-weight: bold;
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+        color: $x4u-gold;
+
+        + table {
+            margin-bottom: 4px;
+            font-size: 11px;
+        }
+    }
+
+    .o_x4u_doc_terms {
+        clear: both;
+        padding-top: 10px;
+
+        + div[name="comment"] {
+            margin-bottom: 0 !important;
+            font-size: 10px;
+            line-height: 1.35;
+        }
+    }
+
+    // The signatures: at the end, never cut by the page -----------------------------------------
+    table.o_x4u_doc_signs {
+        margin-top: 14px;
+        page-break-inside: avoid;
+
+        td.o_x4u_doc_sign {
+            width: 49%;
+            padding: 11px 15px 14px 15px;
+            border: 1px solid #d1d5db;
+        }
+
+        .o_x4u_doc_sign td {
+            padding: 9px 0 2px 0;
+            vertical-align: bottom;
+        }
+
+        // Room for the stamp.
+        .o_x4u_doc_sign tr.o_x4u_doc_sign_row td {
+            height: 50px;
+        }
+
+        .o_x4u_doc_sign td.o_x4u_doc_fill {
+            border-bottom: 1px solid #9ca3af;
+        }
+
+        .o_x4u_doc_fill img {
+            max-height: 50px;
+            max-width: 200px;
+        }
+    }
+}

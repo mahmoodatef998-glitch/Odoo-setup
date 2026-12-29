@@ -104,3 +104,33 @@ div.article.o_report_layout_x4u.o_ata {
         }
     }
 }
+
+// The 4U design of the tax invoice and the delivery note (x4u_reports/static/src/scss/x4u_document.scss).
+div.article.o_report_layout_x4u.o_ata {
+    .o_x4u_doc_title,
+    .o_x4u_doc_heading,
+    .o_x4u_doc_number,
+    .o_x4u_doc_name,
+    .o_x4u_doc_item,
+    .o_x4u_doc_lines ~ h5,
+    .o_x4u_doc_lines ~ .overflow-hidden h5,
+    table.o_x4u_doc_lines tr.o_x4u_doc_line td.o_x4u_doc_no:before {
+        color: $ata-blue;
+    }
+
+    .o_x4u_doc_bar {
+        background-color: $ata-sky;
+    }
+
+    td.o_x4u_doc_card {
+        border-left-color: $ata-blue;
+    }
+
+    td.o_x4u_doc_card_main {
+        border-left-color: $ata-sky;
+    }
+
+    table.o_x4u_doc_lines th {
+        background-color: $ata-blue;
+    }
+}
