@@ -7,3 +7,4 @@ from . import x4u_sale_document
 from . import res_partner
 from . import sale_order
 from . import res_config_settings
+from . import document_references

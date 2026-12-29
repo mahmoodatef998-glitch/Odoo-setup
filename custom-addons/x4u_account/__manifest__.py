@@ -4,7 +4,7 @@
     "name": "4U Accounting",
     "summary": "Accounting the 4U way: menus, PDC cheques to vendors, equity accounts, Petty Cash, "
     "Receivables & Payables (due lists, aging, statements) and safe automatic reconciliation",
-    "version": "18.0.1.29.0",
+    "version": "18.0.1.30.0",
     "category": "Accounting/Accounting",
     # AGPL-3 because it depends on account_asset_management (AGPL-3).
     "license": "AGPL-3",
@@ -70,6 +70,7 @@
         # Spec §22: Counterpart, Dr / Cr and drill-down in the General Ledger family.
         "report/general_ledger_templates.xml",
         "views/account_move_line_views.xml",
+        "views/aged_partner_balance_views.xml",
         # Spec §23: Stock Value on a date, against the stock accounts.
         "wizard/x4u_stock_value_views.xml",
         # Spec §26 T1: "Tax Invoice" / "Tax Credit Note" on the print of a VAT registered company.

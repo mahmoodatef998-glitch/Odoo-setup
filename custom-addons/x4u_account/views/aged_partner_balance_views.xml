@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Spec §34: the Aged Partner Balance opens on every customer and supplier -->
+    <record id="aged_partner_balance_wizard_x4u" model="ir.ui.view">
+        <field name="name">aged.partner.balance.wizard.x4u</field>
+        <field name="model">aged.partner.balance.report.wizard</field>
+        <field name="inherit_id" ref="account_financial_report.aged_partner_balance_wizard"/>
+        <field name="arch" type="xml">
+            <field name="date_from" position="attributes">
+                <attribute name="placeholder">Empty for every open amount</attribute>
+            </field>
+        </field>
+    </record>
+
+    <!-- Spec §35: the debit lines of an entry above its credit lines, each in its own order (a debit
+         line's credit is 0) -->
+    <record id="view_move_form_x4u_debit_first" model="ir.ui.view">
+        <field name="name">account.move.form.x4u.debit.first</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_move_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='line_ids']/list" position="attributes">
+                <attribute name="default_order">credit, sequence, id</attribute>
+            </xpath>
+        </field>
+    </record>
+</odoo>

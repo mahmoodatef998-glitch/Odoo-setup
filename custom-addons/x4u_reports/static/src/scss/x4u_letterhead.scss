@@ -206,7 +206,7 @@ div.article.o_report_layout_x4u {
     }
 
     // The block of dates and references (Invoice Date, Due Date, Source...).
-    #informations strong {
+    #informations strong, [name="x4u_references"] strong {
         display: block;
         color: $x4u-gold;
         font-size: 9.5px;

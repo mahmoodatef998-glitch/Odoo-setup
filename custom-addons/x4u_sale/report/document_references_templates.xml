@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Spec §11: the references of the tax invoice, in the order of the work: Quotation / PI, PO, Delivery Note.
+         Odoo's Source and Reference say the same (the order and its LPO): printed only when they add something. -->
+    <template id="report_invoice_document_x4u_references" inherit_id="account.report_invoice_document">
+        <xpath expr="//div[@id='informations']/div[@name='origin']" position="attributes">
+            <attribute name="t-if">o.invoice_origin and not o.x4u_quotation_from_order</attribute>
+        </xpath>
+        <xpath expr="//div[@id='informations']/div[@name='reference']" position="attributes">
+            <attribute name="t-if">o.ref and o.ref != o.x4u_customer_po</attribute>
+        </xpath>
+        <xpath expr="//div[@id='informations']" position="after">
+            <div class="row mb-4" name="x4u_references" t-if="o.x4u_quotation_ref or o.x4u_customer_po or o.x4u_delivery_names">
+                <div class="col" t-if="o.x4u_quotation_ref">
+                    <strong>Quotation / PI</strong>
+                    <div t-field="o.x4u_quotation_ref"/>
+                </div>
+                <div class="col" t-if="o.x4u_customer_po">
+                    <strong>PO Number</strong>
+                    <div t-field="o.x4u_customer_po"/>
+                </div>
+                <div class="col" t-if="o.x4u_delivery_names">
+                    <strong>Delivery Note</strong>
+                    <div t-field="o.x4u_delivery_names"/>
+                </div>
+            </div>
+        </xpath>
+    </template>
+
+    <!-- The delivery note: the same PO Number (instead of sale_stock's Customer Reference) and the Tax Invoice -->
+    <template id="report_delivery_document_x4u_references" inherit_id="stock.report_delivery_document" priority="90">
+        <xpath expr="//div[@t-if='o.sudo().sale_id.client_order_ref']" position="replace"/>
+        <xpath expr="//div[@id='informations']" position="inside">
+            <div t-if="o.x4u_customer_po" class="col col-3 mw-100 mb-2" name="x4u_customer_po">
+                <strong>PO Number</strong>
+                <div t-field="o.x4u_customer_po" class="m-0"/>
+            </div>
+            <div t-if="o.x4u_invoice_names" class="col col-3 mw-100 mb-2" name="x4u_invoice_names">
+                <strong>Tax Invoice</strong>
+                <div t-field="o.x4u_invoice_names" class="m-0"/>
+            </div>
+        </xpath>
+    </template>
+</odoo>
