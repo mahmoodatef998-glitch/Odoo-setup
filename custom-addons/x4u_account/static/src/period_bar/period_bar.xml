@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="x4u_account.MisReportWidget.PeriodBar" t-inherit="mis_builder.MisReportWidget" t-inherit-mode="extension">
+        <xpath expr="//div[hasclass('oe_mis_builder_cp')]" position="before">
+            <div t-if="state.x4u_choose_period"
+                 class="o_x4u_period_bar d-flex flex-wrap align-items-center gap-2 px-3 py-2 border-bottom d-print-none">
+                <label for="x4u_period_from" class="mb-0">From</label>
+                <span class="o_x4u_period_from"><DateTimeInput id="'x4u_period_from'" type="'date'" value="state.x4u_from"
+                      format="x4uDateFormat" placeholder="'dd/mm/yyyy'" onApply="(date) => this.x4uSetDates({x4u_from: date})"/></span>
+                <label for="x4u_period_to" class="mb-0">To</label>
+                <span class="o_x4u_period_to"><DateTimeInput id="'x4u_period_to'" type="'date'" value="state.x4u_to"
+                      format="x4uDateFormat" placeholder="'dd/mm/yyyy'" onApply="(date) => this.x4uSetDates({x4u_to: date})"/></span>
+                <button t-if="state.x4u_from or state.x4u_to" type="button" class="btn btn-link p-0"
+                        t-on-click="() => this.x4uSetDates({x4u_from: false, x4u_to: false})">Clear dates</button>
+            </div>
+        </xpath>
+    </t>
+</templates>

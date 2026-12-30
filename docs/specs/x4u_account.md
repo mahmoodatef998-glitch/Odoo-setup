@@ -590,3 +590,16 @@ Create Landed Costs ← تختار الاستلام (Receipt) ← Compute ← Va
 طلب المحاسبين. في تاب Journal Items بتاع أي قيد أو فاتورة، وفي الـ Day Book و Journals Audit (شاشة و PDF و Excel): سطور الـ Debit الأول، وبعدها الـ Credit. ترتيب عرض بس، القيود نفسها ما اتغيرتش. الكود: `views/aged_partner_balance_views.xml` و `report/journal_ledger.py`.
 
 **v0.27، 2026-12-30:** نفس الترتيب في قائمة **Journal Items** (وسطور القيود اللي بتتفتح من كارت الـ Journal)، قيد قيد. ليها View لوحدها، والـ Ledgers فضلت بترتيبها عشان الرصيد التراكمي. الكود: `views/account_move_line_views.xml`.
+
+## 36. الـ Profit and Loss لأي فترة (v0.28، 2026-12-30)
+المستخدم: "مقدرش احدد فتره معينه او شهر معين اشوف الربح والخساره". التقرير كانت أعمدته ثابتة على تاريخ النهارده (This Month / Last Month / Year to Date / Last Year).
+
+| # | البند | الحالة |
+|---|---|---|
+| D1 | خانتين **From** و **To** فوق الـ Profit and Loss، اليوم الأول (dd/mm/yyyy)، وزرار Clear dates يرجّع الأعمدة العادية | ✅ |
+| D2 | لما تتكتب التواريخ: عمود واحد **Chosen Period** بالفترة | ✅ |
+| D3 | تاريخ واحد = شهر: From لوحدها بتكمّل لآخر شهرها، و To لوحدها بتبدأ من أول شهرها | ✅ |
+| D4 | Print و Export والقيود اللي ورا الرقم على نفس الفترة، والتواريخ بتفضل بعد الرجوع من القيود | ✅ |
+| D5 | مفيش حاجة بتتحفظ على التقرير: كل مستخدم له فترته. باقي التقارير زي ما هي | ✅ |
+
+الكود: `models/mis_report_instance.py` و `static/src/period_bar/` (التواريخ في الـ context، من غير تعديل في OCA).

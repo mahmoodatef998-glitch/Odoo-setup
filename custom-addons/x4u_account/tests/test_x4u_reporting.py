@@ -1,6 +1,7 @@
 from datetime import date
 
 from odoo import Command, fields
+from odoo.exceptions import UserError
 from odoo.tests import TransactionCase, new_test_user, tagged
 
 from odoo.addons.x4u_account.hooks import BUDGET_REPORT_NAME, _account, _monthly_pl
@@ -122,6 +123,46 @@ class TestX4uReporting(TransactionCase):
             }
         )
         move.action_post()
+
+    # T8 (§36): Profit and Loss for the dates chosen: one column, its entries, Print and Export; the rest as before
+    def test_profit_and_loss_period(self):
+        receivable = self._accounts([("account_type", "=", "asset_receivable")])[:1]
+        customer = self.env["res.partner"].create({"name": "X4U Test Period Customer"})
+        income = self._code("410002", "income")
+        for day, amount in (("2020-04-01", 100.0), ("2020-04-30", 20.0), ("2020-05-10", 7.0)):
+            self._entry(day, [(receivable, amount, customer), (income, -amount, None)])
+        instance = self.env.ref("x4u_account.mis_instance_x4u_pl").with_user(self.accountant)
+        self.assertTrue(instance.x4u_choose_period)
+
+        def net_profit(date_from, date_to):
+            report = instance.with_context(x4u_date_from=date_from, x4u_date_to=date_to)
+            data = report.compute()
+            self.assertEqual([col["label"] for col in data["header"][0]["cols"]], ["Chosen Period"])
+            return report, next(row for row in data["body"] if row["label"] == "Net Profit")["cells"][0]["val"]
+
+        report, profit = net_profit("2020-04-01", "2020-04-30")
+        self.assertEqual(profit, 120.0, "both days are in")
+        self.assertEqual(net_profit("2020-04-02", "2020-05-10")[1], 27.0)
+        period = report.period_ids[:1]
+        lines = report.drilldown({"kpi_id": instance.report_id.kpi_ids[:1].id, "period_id": period.id, "expr": "balp[('account_type', '=', 'income')]", "account_id": income.id})
+        self.assertEqual(sum(self.env["account.move.line"].search(lines["domain"]).mapped("credit")), 120.0)
+        self.assertTrue(lines["name"].endswith(" - 01/04/2020 - 30/04/2020"), lines["name"])
+        excel = self.env["ir.actions.report"].with_context(report.env.context)._render_xlsx(
+            "mis_builder.mis_report_instance_xlsx", report.ids, {}
+        )
+        self.assertTrue(excel[0])
+        self.assertNotEqual(report._get_annotation_context(), instance._get_annotation_context())
+        # Nothing is saved, and the other reports do not know the dates.
+        usual = [col["label"] for col in instance.compute()["header"][0]["cols"]]
+        self.assertEqual(usual, ["This Month", "Last Month", "Year to Date", "Last Year"])
+        sheet = self.env.ref("x4u_account.mis_instance_x4u_bs")
+        self.assertFalse(sheet.x4u_choose_period)
+        self.assertEqual(
+            [col["label"] for col in sheet.with_context(x4u_date_from="2020-04-01", x4u_date_to="2020-04-30").compute()["header"][0]["cols"]],
+            [col["label"] for col in sheet.compute()["header"][0]["cols"]],
+        )
+        with self.assertRaises(UserError):
+            net_profit("2020-05-01", "2020-04-01")
 
     # T7 (§19 F8): the Balance Sheet balances in every column, this year's profit included
     def test_balance_sheet_balances(self):
