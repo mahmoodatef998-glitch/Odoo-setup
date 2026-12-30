@@ -588,3 +588,5 @@ Create Landed Costs ← تختار الاستلام (Receipt) ← Compute ← Va
 
 ## 35. المدين فوق والدائن تحت في القيد (v0.26، 2026-12-29)
 طلب المحاسبين. في تاب Journal Items بتاع أي قيد أو فاتورة، وفي الـ Day Book و Journals Audit (شاشة و PDF و Excel): سطور الـ Debit الأول، وبعدها الـ Credit. ترتيب عرض بس، القيود نفسها ما اتغيرتش. الكود: `views/aged_partner_balance_views.xml` و `report/journal_ledger.py`.
+
+**v0.27، 2026-12-30:** نفس الترتيب في قائمة **Journal Items** (وسطور القيود اللي بتتفتح من كارت الـ Journal)، قيد قيد. ليها View لوحدها، والـ Ledgers فضلت بترتيبها عشان الرصيد التراكمي. الكود: `views/account_move_line_views.xml`.

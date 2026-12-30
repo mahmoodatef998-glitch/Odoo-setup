@@ -195,6 +195,16 @@ class TestX4uReferences(X4uReferencesCase):
             [("move_id", "=", move.id)], order=report._get_move_lines_order(move.ids, None, [])
         )
         self.assertEqual(lines.mapped("name"), ["debit 1", "debit 2", "credit"])
+        # The Journal Items list, with the Counterpart column; the ledgers keep Odoo's order.
+        Line = self.env["account.move.line"]
+        for xmlid in ("account.action_account_moves_all", "account.action_account_moves_all_a"):
+            view = self.env.ref(xmlid).view_id
+            arch = etree.fromstring(Line.get_view(view.id, "list")["arch"])
+            self.assertTrue(arch.xpath("//field[@name='x4u_counterpart']"))
+            lines = Line.search([("move_id", "=", move.id)], order=arch.get("default_order"))
+            self.assertEqual(lines.mapped("name"), ["debit 1", "debit 2", "credit"], xmlid)
+        ledger = self.env.ref("x4u_account.x4u_ledger_by_account_action").view_id
+        self.assertFalse(etree.fromstring(Line.get_view(ledger.id, "list")["arch"]).get("default_order"))
 
     # x4u_account spec §34: the Aged Partner Balance ------------------------------
 
