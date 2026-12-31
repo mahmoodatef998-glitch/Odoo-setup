@@ -12,7 +12,7 @@
         <field name="sequence">10</field>
         <field name="name">rev_generators</field>
         <field name="description">Generator Sales</field>
-        <field name="expression">-balp[410002]</field>
+        <field name="expression">-balp[410002,410015,410016,410017]</field>
         <field name="type">num</field>
         <field name="compare_method">diff</field>
         <field name="accumulation_method">sum</field>
@@ -51,7 +51,7 @@
         <field name="sequence">40</field>
         <field name="name">rev_other</field>
         <field name="description">Other Operating Revenue</field>
-        <field name="expression">-balp[410001,410004,410006,410008,410011]</field>
+        <field name="expression">-balp[410001,410004,410006,410008,410011,410018]</field>
         <field name="type">num</field>
         <field name="compare_method">diff</field>
         <field name="accumulation_method">sum</field>

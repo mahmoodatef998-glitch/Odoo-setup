@@ -164,6 +164,29 @@ class TestX4uReporting(TransactionCase):
         with self.assertRaises(UserError):
             net_profit("2020-05-01", "2020-04-01")
 
+    # §37: the sales and cost accounts Focus keeps apart in 2026 are in the lines of the P&L, none is left out
+    def test_profit_and_loss_separate_sales(self):
+        day = date(2020, 6, 15)
+        customer = self.env["res.partner"].create({"name": "X4U Test Separate Sales Customer"})
+        receivable = self._accounts([("account_type", "=", "asset_receivable")])[:1]
+        sales = {"410002": 1000.0, "410015": 200.0, "410016": 30.0, "410017": 4.0, "410018": 500.0}
+        for code, amount in sales.items():
+            self._entry(day, [(receivable, amount, customer), (self._code(code, "income"), -amount, None)])
+        self._entry(day, [(self._code("421009", "expense_direct_cost"), 60.0, None), (receivable, -60.0, customer)])
+        report = self.env.ref("x4u_account.mis_report_x4u_pl")
+        values = report.evaluate(report._prepare_aep(self.company), date_from="2020-06-01", date_to="2020-06-30")
+
+        def value(name):
+            result = values[name]
+            return (result[0] if isinstance(result, tuple) else result) or 0.0
+
+        self.assertEqual(value("rev_generators"), 1234.0)
+        self.assertEqual(value("rev_other"), 500.0)
+        self.assertEqual(value("revenue"), 1734.0)
+        self.assertEqual(value("cogs"), 60.0)
+        self.assertEqual(value("net_profit"), 1674.0)
+        self.assertAlmostEqual(value("not_mapped"), 0.0)
+
     # T7 (§19 F8): the Balance Sheet balances in every column, this year's profit included
     def test_balance_sheet_balances(self):
         day = fields.Date.context_today(self.env.user)

@@ -161,6 +161,8 @@ ACCOUNTS = [
     ("410012", "Interest Revenue", "income_other", False),
     ("410013", "Gain on Disposal of Fixed Assets", "income_other", False),
     ("410014", "Cash Difference Gain", "income_other", False),
+    # 410015-410018, 421007-421009: the sales and costs Focus keeps apart in 2026. Only the database of 2026 has them, a new
+    # company does not get them; the P&L adds them to its lines where they exist (data/mis_report_data.xml).
     # Cost of project
     ("421001", "Cost Of Sales", "expense_direct_cost", False),
     ("421002", "SALES DISCOUNT", "expense_direct_cost", False),
